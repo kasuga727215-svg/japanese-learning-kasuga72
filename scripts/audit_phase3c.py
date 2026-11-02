@@ -59,7 +59,7 @@ def history_materials(snapshot):
                 continue
             for kind in ("vocab", "verbs"):
                 for row in material[kind]:
-                    if canonical(row.get("word") or row.get("dictionary_form")) == surface:
+                    if canonical(row.get("word") or row.get("dictionary_form")) == surface and not (row.get("reading_hiragana") or row.get("reading") or row.get("r")):
                         row["reading_hiragana"] = reading
     return materials
 
@@ -149,13 +149,13 @@ def audit(rows, snapshot, private_dir):
                 "eligible_classification_after_source_sense": dict(after_status),
                 "old244_current_classification": dict(old244_status),
                 "available_count": len(available), "historical_log_targets": {"sql_category": 1281, "history": 374, "not_verified_dictionary_verb": 244},
-                "transaction_consistency": "Pool exported 2026-11-01; history captured 2026-10-30, archive unchanged 2026-11-01; NOT one transaction snapshot",
+                "transaction_consistency": "Pool export and GET-only history captured separately; NOT one transaction snapshot",
                 "raw_row_audit_committed": False}
     finally:
         harness.close()
 
 
-def simulate(rows, snapshot, days, postgres):
+def simulate(rows, snapshot, days, postgres, start_date="2026-11-01"):
     from test_daily_fresh_generation import Harness, LEVELS, app
     fixture = None
     if postgres:
@@ -184,7 +184,7 @@ def simulate(rows, snapshot, days, postgres):
         for i in range(days):
             saved, calls = len(harness.saved), len(harness.calls)
             before = inventory()
-            day = (dt.date(2026, 11, 1) + dt.timedelta(days=i)).isoformat()
+            day = (dt.date.fromisoformat(start_date) + dt.timedelta(days=i)).isoformat()
             job, steps = harness.job(LEVELS, day)
             result = harness.complete(job, steps)
             item = {"day": day, "ok": result["ok"], "error": result.get("error"), "missing": result.get("missing", []),
@@ -223,7 +223,7 @@ def main(args):
     with contextlib.redirect_stdout(log):
         result = audit(rows, snapshot, args.private_dir)
         if args.simulate:
-            result["supply"] = [simulate(rows, snapshot, days, pg) for pg in (False, True) for days in (7, 30)]
+            result["supply"] = [simulate(rows, snapshot, days, pg, args.start_date) for pg in (False, True) for days in (7, 30)]
     result.update(history_keys=len(snapshot["history_keys"]), material_versions=snapshot["version_count"],
                   formal_writes=0, real_gemini_calls=0, deployment="NOT AUTHORIZED", release="NOT READY")
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -238,4 +238,5 @@ if __name__ == "__main__":
     parser.add_argument("--private-dir", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--simulate", action="store_true")
+    parser.add_argument("--start-date", default="2026-11-01")
     main(parser.parse_args())

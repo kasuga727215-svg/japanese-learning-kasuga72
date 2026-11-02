@@ -167,7 +167,11 @@ class LexicalContracts(unittest.TestCase):
 
     def test_protected_functions_unchanged(self):
         before = json.loads((ROOT / "reports/phase3br_2026_10_30/before.json").read_text(encoding="utf-8"))
-        self.assertEqual(protected_hashes(), before["protected_function_hashes"])
+        # Phase 3E explicitly authorizes review preparation/finalization; model,
+        # prompt, storage and materials-only history functions remain protected.
+        authorized = {"prepare_all_gemini_daily_fresh_candidates", "finalize_gemini_generation_job"}
+        self.assertEqual({k: v for k, v in protected_hashes().items() if k not in authorized},
+                         {k: v for k, v in before["protected_function_hashes"].items() if k not in authorized})
 
     def inventory(self, pool, used):
         counts = {level: Counter() for level in LEVELS}

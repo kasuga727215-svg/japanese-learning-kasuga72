@@ -26,7 +26,7 @@ EVIDENCE = {}
 
 
 class Harness:
-    def __init__(self):
+    def __init__(self, review_policy=False):
         self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.path = str(Path(self.tmp.name) / "test.sqlite3")
         self.calls = []
@@ -38,6 +38,9 @@ class Harness:
             "_GEMINI_JOBS_SCHEMA_READY": False, "_GEMINI_BANK_SCHEMA_READY": False,
             "_SETTINGS_SCHEMA_READY": False,
             "GEMINI_API_KEY": "mock-no-network", "RUN_MIGRATIONS_ON_STARTUP": False,
+            # Existing strict-fresh regression remains an explicit policy control.
+            # Phase 3E integration tests enable the production review policy.
+            "N5_REVIEW_POLICY_ENABLED": review_policy,
         }.items():
             self.stack.enter_context(patch.object(app, key, value))
         app.pd.DataFrame(columns=app.COLUMNS).to_csv(app.DATABASE_FILE, index=False, encoding="utf-8-sig")
@@ -125,7 +128,14 @@ class Harness:
                 items.append([candidate["w"], reading, "意思", "動詞" if invalid_pos else "名詞・形容動詞", "短い例です。", "簡短例句。"])
             elif item_type == "verb":
                 d = candidate["d"]
-                items.append([d, reading, "意思", 1, d + "ます", d + "て", d + "ない", d + "た", "短い例です。", "簡短例句。"])
+                hint = hints.get(d, {})
+                if "verb_group" in hint:
+                    group = hint["verb_group"]
+                    forms = app.conjugate_material_verb(d, group)
+                    items.append([d, reading, hint["meaning_zh"], group, forms["masu_stem"] + "ます", forms["te_form"],
+                                  forms["nai_form"], forms["ta_form"], "短い例です。", "簡短例句。"])
+                else:
+                    items.append([d, reading, "意思", 1, d + "ます", d + "て", d + "ない", d + "た", "短い例です。", "簡短例句。"])
             else:
                 k = candidate["grammar_key"]
                 items.append([k, candidate.get("pattern") or k, "意思", "接續", "結構", "用法", "短い例です。", "みじかいれいです。", "簡短例句。", "注意"])

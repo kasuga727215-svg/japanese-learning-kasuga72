@@ -1,0 +1,346 @@
+{
+  "baseline_commit": "71fb3be1f36d030bff13f9400806ca70f6121311",
+  "branch": "codex/phase3e-n5-fresh-review-20261102",
+  "readiness": "CONDITIONAL",
+  "baseline": {
+    "generation": {
+      "run": 18,
+      "passed": 18,
+      "skipped": 0,
+      "errors": 0,
+      "failures": 0
+    },
+    "selector": {
+      "run": 23,
+      "passed": 20,
+      "skipped": 3,
+      "errors": 0,
+      "failures": 0
+    },
+    "lexical": {
+      "run": 24,
+      "passed": 24,
+      "skipped": 0,
+      "errors": 0,
+      "failures": 0
+    },
+    "snapshot": {
+      "run": 15,
+      "passed": 15,
+      "skipped": 0,
+      "errors": 0,
+      "failures": 0
+    },
+    "recovery": {
+      "run": 12,
+      "passed": 12,
+      "skipped": 0,
+      "errors": 0,
+      "failures": 0
+    }
+  },
+  "baseline_passed": 89,
+  "baseline_skipped": 3,
+  "phase3e": {
+    "review_tests_sqlite": {
+      "run": 28,
+      "passed": 28,
+      "skipped": 0,
+      "errors": 0,
+      "failures": 0
+    },
+    "review_extra_sqlite": {
+      "run": 3,
+      "passed": 3,
+      "skipped": 0,
+      "errors": 0,
+      "failures": 0
+    },
+    "review_tests_postgres": {
+      "run": 31,
+      "passed": 31,
+      "skipped": 0,
+      "errors": 0,
+      "failures": 0
+    }
+  },
+  "phase3e_passed": 62,
+  "protected_code_unchanged": {
+    "fetch_daily_fresh_candidate_rows": true,
+    "build_gemini_daily_enrich_prompt": true,
+    "call_gemini": true,
+    "save_material_for_date": true,
+    "api_materials": true,
+    "services/candidate_selector.py": true,
+    "services/verb_candidate_audit.py": true,
+    "services/lexical_evidence.py": true,
+    "data/grammar_seed_n5_n1.json": true,
+    "data/lexical_evidence_n5.json": true
+  },
+  "capacity": [
+    {
+      "receipt": "capacity_sqlite.json",
+      "backend": "SQLite",
+      "days": 7,
+      "initial_fresh_N5": 1,
+      "successful_days": 7,
+      "review_pool_verified_saved_senses": 18,
+      "totals": {
+        "word_fresh": 56,
+        "verb_fresh": 29,
+        "verb_review": 6,
+        "grammar_total": 35
+      },
+      "minimum_repeated_review_interval_days": null,
+      "distinct_review_senses": 6,
+      "maximum_mock_microstep_seconds": 1.049,
+      "N1_N4_inventory": "public fixture, NOT formal",
+      "real_gemini_calls": 0
+    },
+    {
+      "receipt": "capacity_sqlite.json",
+      "backend": "SQLite",
+      "days": 30,
+      "initial_fresh_N5": 1,
+      "successful_days": 30,
+      "review_pool_verified_saved_senses": 18,
+      "totals": {
+        "word_fresh": 240,
+        "verb_fresh": 121,
+        "verb_review": 29,
+        "grammar_total": 150
+      },
+      "minimum_repeated_review_interval_days": 18,
+      "distinct_review_senses": 18,
+      "maximum_mock_microstep_seconds": 2.679,
+      "N1_N4_inventory": "public fixture, NOT formal",
+      "real_gemini_calls": 0
+    },
+    {
+      "receipt": "capacity_sqlite.json",
+      "backend": "SQLite",
+      "days": 7,
+      "initial_fresh_N5": 0,
+      "successful_days": 7,
+      "review_pool_verified_saved_senses": 18,
+      "totals": {
+        "word_fresh": 56,
+        "verb_fresh": 28,
+        "verb_review": 7,
+        "grammar_total": 35
+      },
+      "minimum_repeated_review_interval_days": null,
+      "distinct_review_senses": 7,
+      "maximum_mock_microstep_seconds": 1.354,
+      "N1_N4_inventory": "public fixture, NOT formal",
+      "real_gemini_calls": 0
+    },
+    {
+      "receipt": "capacity_sqlite.json",
+      "backend": "SQLite",
+      "days": 30,
+      "initial_fresh_N5": 0,
+      "successful_days": 30,
+      "review_pool_verified_saved_senses": 18,
+      "totals": {
+        "word_fresh": 240,
+        "verb_fresh": 120,
+        "verb_review": 30,
+        "grammar_total": 150
+      },
+      "minimum_repeated_review_interval_days": 18,
+      "distinct_review_senses": 18,
+      "maximum_mock_microstep_seconds": 1.923,
+      "N1_N4_inventory": "public fixture, NOT formal",
+      "real_gemini_calls": 0
+    },
+    {
+      "receipt": "capacity_postgres.json",
+      "backend": "PostgreSQL17-isolated",
+      "days": 7,
+      "initial_fresh_N5": 1,
+      "successful_days": 7,
+      "review_pool_verified_saved_senses": 18,
+      "totals": {
+        "word_fresh": 56,
+        "verb_fresh": 29,
+        "verb_review": 6,
+        "grammar_total": 35
+      },
+      "minimum_repeated_review_interval_days": null,
+      "distinct_review_senses": 6,
+      "maximum_mock_microstep_seconds": 1.528,
+      "N1_N4_inventory": "public fixture, NOT formal",
+      "real_gemini_calls": 0
+    },
+    {
+      "receipt": "capacity_postgres.json",
+      "backend": "PostgreSQL17-isolated",
+      "days": 30,
+      "initial_fresh_N5": 1,
+      "successful_days": 30,
+      "review_pool_verified_saved_senses": 18,
+      "totals": {
+        "word_fresh": 240,
+        "verb_fresh": 121,
+        "verb_review": 29,
+        "grammar_total": 150
+      },
+      "minimum_repeated_review_interval_days": 18,
+      "distinct_review_senses": 18,
+      "maximum_mock_microstep_seconds": 2.282,
+      "N1_N4_inventory": "public fixture, NOT formal",
+      "real_gemini_calls": 0
+    },
+    {
+      "receipt": "capacity_postgres.json",
+      "backend": "PostgreSQL17-isolated",
+      "days": 7,
+      "initial_fresh_N5": 0,
+      "successful_days": 7,
+      "review_pool_verified_saved_senses": 18,
+      "totals": {
+        "word_fresh": 56,
+        "verb_fresh": 28,
+        "verb_review": 7,
+        "grammar_total": 35
+      },
+      "minimum_repeated_review_interval_days": null,
+      "distinct_review_senses": 7,
+      "maximum_mock_microstep_seconds": 1.337,
+      "N1_N4_inventory": "public fixture, NOT formal",
+      "real_gemini_calls": 0
+    },
+    {
+      "receipt": "capacity_postgres.json",
+      "backend": "PostgreSQL17-isolated",
+      "days": 30,
+      "initial_fresh_N5": 0,
+      "successful_days": 30,
+      "review_pool_verified_saved_senses": 18,
+      "totals": {
+        "word_fresh": 240,
+        "verb_fresh": 120,
+        "verb_review": 30,
+        "grammar_total": 150
+      },
+      "minimum_repeated_review_interval_days": 18,
+      "distinct_review_senses": 18,
+      "maximum_mock_microstep_seconds": 2.161,
+      "N1_N4_inventory": "public fixture, NOT formal",
+      "real_gemini_calls": 0
+    },
+    {
+      "receipt": "capacity_final_guards_postgres.json",
+      "backend": "PostgreSQL17-isolated",
+      "days": 7,
+      "initial_fresh_N5": 1,
+      "successful_days": 7,
+      "review_pool_verified_saved_senses": 18,
+      "totals": {
+        "word_fresh": 56,
+        "verb_fresh": 29,
+        "verb_review": 6,
+        "grammar_total": 35
+      },
+      "minimum_repeated_review_interval_days": null,
+      "distinct_review_senses": 6,
+      "maximum_mock_microstep_seconds": 1.576,
+      "N1_N4_inventory": "public fixture, NOT formal",
+      "real_gemini_calls": 0
+    },
+    {
+      "receipt": "capacity_final_guards_postgres.json",
+      "backend": "PostgreSQL17-isolated",
+      "days": 7,
+      "initial_fresh_N5": 0,
+      "successful_days": 7,
+      "review_pool_verified_saved_senses": 18,
+      "totals": {
+        "word_fresh": 56,
+        "verb_fresh": 28,
+        "verb_review": 7,
+        "grammar_total": 35
+      },
+      "minimum_repeated_review_interval_days": null,
+      "distinct_review_senses": 7,
+      "maximum_mock_microstep_seconds": 1.594,
+      "N1_N4_inventory": "public fixture, NOT formal",
+      "real_gemini_calls": 0
+    }
+  ],
+  "readonly_history": {
+    "started_utc": "2026-11-02T04:17:09.579815+00:00",
+    "finished_utc": "2026-11-02T04:19:49.866463+00:00",
+    "source": "Formal web service GET APIs, full saved primary material items",
+    "snapshot_sha256": "94f34d90048f4e9fd66ebfbd1dccccfaf29bc331a6ed273d8110193aaff5b6f5",
+    "saved_versions": 151,
+    "history_keys": 1169,
+    "exact_history_set_consistent": true,
+    "latest_material_key": "2026-10-28-1",
+    "missing_dates": [
+      "2026-10-29",
+      "2026-10-30",
+      "2026-10-31",
+      "2026-11-01",
+      "2026-11-02"
+    ],
+    "archive_unchanged_during_capture": true,
+    "transaction_consistent_pg_snapshot": false,
+    "requests": 170,
+    "production_writes": 0,
+    "gemini_calls": 0
+  },
+  "ui": {
+    "results": [
+      {
+        "viewport": {
+          "width": 1365,
+          "height": 900
+        },
+        "visible_review_badges": 1,
+        "text_fits": true,
+        "learning_counts": {
+          "cross_level_fallback": 0,
+          "generation_status": "completed",
+          "grammar_total": 5,
+          "verb_fresh": 4,
+          "verb_review": 1,
+          "word_fresh": 8
+        },
+        "history_review_marker": true,
+        "javascript_errors": []
+      },
+      {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "visible_review_badges": 1,
+        "text_fits": true,
+        "learning_counts": {
+          "cross_level_fallback": 0,
+          "generation_status": "completed",
+          "grammar_total": 5,
+          "verb_fresh": 4,
+          "verb_review": 1,
+          "word_fresh": 8
+        },
+        "history_review_marker": true,
+        "javascript_errors": []
+      }
+    ],
+    "browser": "Playwright + installed Edge, isolated profile",
+    "production_requests": 0
+  },
+  "formal_pg_full_inventory": "NOT VERIFIED",
+  "formal_render_live": "NOT VERIFIED; dashboard sign-in required",
+  "real_gemini": "NOT TESTED",
+  "formal_schema_changes": 0,
+  "formal_writes": 0,
+  "render_deployed": false,
+  "formal_backfill": false,
+  "setup_failure": "A separate local PostgreSQL test DB was initially absent (31 setup errors); created locally and the full suite rerun. Initial receipt retained.",
+  "final_guard_validation": "Final interval/same-day/save-recovery guards covered by both backend suites, final SQLite 7/30 and final PostgreSQL 7-day reruns. PostgreSQL 30-day happy path completed before these conservative guards; no tested 30-day sequence contains a conflicting exposure or duplicate target-day material.",
+  "private_inputs_committed": false
+}

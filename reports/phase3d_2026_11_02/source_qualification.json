@@ -1,0 +1,17 @@
+{
+  "source": "https://en.wiktionary.org/w/index.php?title=Appendix:JLPT/N5&oldid=85459359",
+  "source_sha256": "673de95a07ffb0f6dee41e2ae61961ceb742201b9f0a8eaba171dc86a6317ecc",
+  "license": "CC BY-SA 4.0",
+  "attribution": "Wiktionary contributors, Appendix:JLPT/N5, revision 85459359; derived qualification report under CC BY-SA 4.0",
+  "dictionary_sha256": "c25f1594482fcb55d02f66609584367a04136af9e4cfaa15c207eb41500bc0d3",
+  "source_table_rows": 667,
+  "verb_surface_rows_with_exact_dictionary_evidence": 110,
+  "distinct_verb_dictionary_entries": 105,
+  "disposition_counts": {
+    "history_identity_review_required": 110
+  },
+  "history_unmatched_rows": 0,
+  "approved_import_rows": 0,
+  "production_writes": 0,
+  "warning": "Dictionary POS does not independently establish N5 sense grading. No automatic import or historical alias merging."
+}

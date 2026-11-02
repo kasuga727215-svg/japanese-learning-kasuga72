@@ -1,0 +1,19 @@
+{
+  "tests_run": 3,
+  "failures": 0,
+  "errors": 0,
+  "skips": 0,
+  "evidence": {
+    "SQLite.test_29_recent_fresh_exposure_obeys_review_interval": [],
+    "SQLite.test_30_saved_job_recovers_after_final_status_write_failure": [
+      "[n5-review] activated fresh_available=0 review_primary=1 eligible=18 unknown=18 interval_relaxed=0 reason=verified_fresh_supply_insufficient",
+      "[n5-review] enriched job_id=cdabcf5512bf491d87ea2fc17e96334b count=1 bank_retagged=false",
+      "[gemini-finalize] learning_counts={'word_fresh': 8, 'verb_fresh': 4, 'verb_review': 1, 'grammar_total': 5, 'cross_level_fallback': 0, 'generation_status': 'completed'} review_is_fallback=false"
+    ],
+    "SQLite.test_31_same_day_other_material_blocks_cached_review": [
+      "[n5-review] activated fresh_available=0 review_primary=1 eligible=18 unknown=18 interval_relaxed=0 reason=verified_fresh_supply_insufficient",
+      "[n5-review] enriched job_id=28f868a548784da8a1864e5312dcea33 count=1 bank_retagged=false"
+    ]
+  },
+  "real_gemini_calls": 0
+}

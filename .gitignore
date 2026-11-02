@@ -4,6 +4,7 @@ __pycache__/
 database.csv
 settings.json
 state.sqlite3
+*.generation.lock
 tmp-starter-db/
 .git-broken/
 flask-japanese-public-deploy.zip

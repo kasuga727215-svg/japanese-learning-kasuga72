@@ -1,0 +1,22 @@
+{
+  "started_utc": "2026-11-02T02:58:06.049254+00:00",
+  "finished_utc": "2026-11-02T03:00:36.034207+00:00",
+  "source": "Formal web service GET APIs, full saved primary material items",
+  "snapshot_sha256": "b4ee167534a6fc4901a5fd7b1c9e324ecd40e8294145b32851de2e4472702da8",
+  "saved_versions": 151,
+  "history_keys": 1169,
+  "exact_history_set_consistent": true,
+  "latest_material_key": "2026-10-28-1",
+  "missing_dates": [
+    "2026-10-29",
+    "2026-10-30",
+    "2026-10-31",
+    "2026-11-01",
+    "2026-11-02"
+  ],
+  "archive_unchanged_during_capture": true,
+  "transaction_consistent_pg_snapshot": false,
+  "requests": 170,
+  "production_writes": 0,
+  "gemini_calls": 0
+}

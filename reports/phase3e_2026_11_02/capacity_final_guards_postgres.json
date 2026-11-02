@@ -1,0 +1,298 @@
+[
+  {
+    "backend": "PostgreSQL17-isolated",
+    "days": 7,
+    "initial_fresh_N5": 1,
+    "review_pool_verified_saved_senses": 18,
+    "warmup_consumed_real_fresh_in_isolation": false,
+    "successful_days": 7,
+    "daily": [
+      {
+        "day": "2026-11-02",
+        "ok": true,
+        "error": null,
+        "mock_calls": 14,
+        "max_microstep_seconds": 1.178,
+        "history_count_before": 1169,
+        "learning_counts": {
+          "word_fresh": 8,
+          "verb_fresh": 5,
+          "verb_review": 0,
+          "grammar_total": 5,
+          "cross_level_fallback": 0,
+          "generation_status": "completed"
+        },
+        "review_intervals": [],
+        "history_count_after": 1182,
+        "distinct_review_senses_so_far": 0
+      },
+      {
+        "day": "2026-11-03",
+        "ok": true,
+        "error": null,
+        "mock_calls": 14,
+        "max_microstep_seconds": 1.194,
+        "history_count_before": 1182,
+        "learning_counts": {
+          "word_fresh": 8,
+          "verb_fresh": 4,
+          "verb_review": 1,
+          "grammar_total": 5,
+          "cross_level_fallback": 0,
+          "generation_status": "completed"
+        },
+        "review_intervals": [],
+        "history_count_after": 1194,
+        "distinct_review_senses_so_far": 1
+      },
+      {
+        "day": "2026-11-04",
+        "ok": true,
+        "error": null,
+        "mock_calls": 14,
+        "max_microstep_seconds": 1.351,
+        "history_count_before": 1194,
+        "learning_counts": {
+          "word_fresh": 8,
+          "verb_fresh": 4,
+          "verb_review": 1,
+          "grammar_total": 5,
+          "cross_level_fallback": 0,
+          "generation_status": "completed"
+        },
+        "review_intervals": [],
+        "history_count_after": 1206,
+        "distinct_review_senses_so_far": 2
+      },
+      {
+        "day": "2026-11-05",
+        "ok": true,
+        "error": null,
+        "mock_calls": 14,
+        "max_microstep_seconds": 1.33,
+        "history_count_before": 1206,
+        "learning_counts": {
+          "word_fresh": 8,
+          "verb_fresh": 4,
+          "verb_review": 1,
+          "grammar_total": 5,
+          "cross_level_fallback": 0,
+          "generation_status": "completed"
+        },
+        "review_intervals": [],
+        "history_count_after": 1218,
+        "distinct_review_senses_so_far": 3
+      },
+      {
+        "day": "2026-11-06",
+        "ok": true,
+        "error": null,
+        "mock_calls": 14,
+        "max_microstep_seconds": 1.46,
+        "history_count_before": 1218,
+        "learning_counts": {
+          "word_fresh": 8,
+          "verb_fresh": 4,
+          "verb_review": 1,
+          "grammar_total": 5,
+          "cross_level_fallback": 0,
+          "generation_status": "completed"
+        },
+        "review_intervals": [],
+        "history_count_after": 1230,
+        "distinct_review_senses_so_far": 4
+      },
+      {
+        "day": "2026-11-07",
+        "ok": true,
+        "error": null,
+        "mock_calls": 14,
+        "max_microstep_seconds": 1.489,
+        "history_count_before": 1230,
+        "learning_counts": {
+          "word_fresh": 8,
+          "verb_fresh": 4,
+          "verb_review": 1,
+          "grammar_total": 5,
+          "cross_level_fallback": 0,
+          "generation_status": "completed"
+        },
+        "review_intervals": [],
+        "history_count_after": 1242,
+        "distinct_review_senses_so_far": 5
+      },
+      {
+        "day": "2026-11-08",
+        "ok": true,
+        "error": null,
+        "mock_calls": 14,
+        "max_microstep_seconds": 1.576,
+        "history_count_before": 1242,
+        "learning_counts": {
+          "word_fresh": 8,
+          "verb_fresh": 4,
+          "verb_review": 1,
+          "grammar_total": 5,
+          "cross_level_fallback": 0,
+          "generation_status": "completed"
+        },
+        "review_intervals": [],
+        "history_count_after": 1254,
+        "distinct_review_senses_so_far": 6
+      }
+    ],
+    "history_source": "latest captured saved formal materials",
+    "N5_pool_source": "SHA-verified formal N5 export",
+    "other_levels_source": "public fixture, NOT formal N1-N4 inventory",
+    "real_gemini_calls": 0,
+    "release_scope": "isolated integration, not formal Render acceptance"
+  },
+  {
+    "backend": "PostgreSQL17-isolated",
+    "days": 7,
+    "initial_fresh_N5": 0,
+    "review_pool_verified_saved_senses": 18,
+    "warmup_consumed_real_fresh_in_isolation": true,
+    "successful_days": 7,
+    "daily": [
+      {
+        "day": "2026-11-02",
+        "ok": true,
+        "error": null,
+        "mock_calls": 14,
+        "max_microstep_seconds": 1.221,
+        "history_count_before": 1182,
+        "learning_counts": {
+          "word_fresh": 8,
+          "verb_fresh": 4,
+          "verb_review": 1,
+          "grammar_total": 5,
+          "cross_level_fallback": 0,
+          "generation_status": "completed"
+        },
+        "review_intervals": [],
+        "history_count_after": 1194,
+        "distinct_review_senses_so_far": 1
+      },
+      {
+        "day": "2026-11-03",
+        "ok": true,
+        "error": null,
+        "mock_calls": 14,
+        "max_microstep_seconds": 1.284,
+        "history_count_before": 1194,
+        "learning_counts": {
+          "word_fresh": 8,
+          "verb_fresh": 4,
+          "verb_review": 1,
+          "grammar_total": 5,
+          "cross_level_fallback": 0,
+          "generation_status": "completed"
+        },
+        "review_intervals": [],
+        "history_count_after": 1206,
+        "distinct_review_senses_so_far": 2
+      },
+      {
+        "day": "2026-11-04",
+        "ok": true,
+        "error": null,
+        "mock_calls": 14,
+        "max_microstep_seconds": 1.289,
+        "history_count_before": 1206,
+        "learning_counts": {
+          "word_fresh": 8,
+          "verb_fresh": 4,
+          "verb_review": 1,
+          "grammar_total": 5,
+          "cross_level_fallback": 0,
+          "generation_status": "completed"
+        },
+        "review_intervals": [],
+        "history_count_after": 1218,
+        "distinct_review_senses_so_far": 3
+      },
+      {
+        "day": "2026-11-05",
+        "ok": true,
+        "error": null,
+        "mock_calls": 14,
+        "max_microstep_seconds": 1.436,
+        "history_count_before": 1218,
+        "learning_counts": {
+          "word_fresh": 8,
+          "verb_fresh": 4,
+          "verb_review": 1,
+          "grammar_total": 5,
+          "cross_level_fallback": 0,
+          "generation_status": "completed"
+        },
+        "review_intervals": [],
+        "history_count_after": 1230,
+        "distinct_review_senses_so_far": 4
+      },
+      {
+        "day": "2026-11-06",
+        "ok": true,
+        "error": null,
+        "mock_calls": 14,
+        "max_microstep_seconds": 1.48,
+        "history_count_before": 1230,
+        "learning_counts": {
+          "word_fresh": 8,
+          "verb_fresh": 4,
+          "verb_review": 1,
+          "grammar_total": 5,
+          "cross_level_fallback": 0,
+          "generation_status": "completed"
+        },
+        "review_intervals": [],
+        "history_count_after": 1242,
+        "distinct_review_senses_so_far": 5
+      },
+      {
+        "day": "2026-11-07",
+        "ok": true,
+        "error": null,
+        "mock_calls": 14,
+        "max_microstep_seconds": 1.513,
+        "history_count_before": 1242,
+        "learning_counts": {
+          "word_fresh": 8,
+          "verb_fresh": 4,
+          "verb_review": 1,
+          "grammar_total": 5,
+          "cross_level_fallback": 0,
+          "generation_status": "completed"
+        },
+        "review_intervals": [],
+        "history_count_after": 1254,
+        "distinct_review_senses_so_far": 6
+      },
+      {
+        "day": "2026-11-08",
+        "ok": true,
+        "error": null,
+        "mock_calls": 14,
+        "max_microstep_seconds": 1.594,
+        "history_count_before": 1254,
+        "learning_counts": {
+          "word_fresh": 8,
+          "verb_fresh": 4,
+          "verb_review": 1,
+          "grammar_total": 5,
+          "cross_level_fallback": 0,
+          "generation_status": "completed"
+        },
+        "review_intervals": [],
+        "history_count_after": 1266,
+        "distinct_review_senses_so_far": 7
+      }
+    ],
+    "history_source": "latest captured saved formal materials",
+    "N5_pool_source": "SHA-verified formal N5 export",
+    "other_levels_source": "public fixture, NOT formal N1-N4 inventory",
+    "real_gemini_calls": 0,
+    "release_scope": "isolated integration, not formal Render acceptance"
+  }
+]

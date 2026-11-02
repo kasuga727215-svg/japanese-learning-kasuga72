@@ -1,0 +1,26 @@
+{
+  "version": "n5-history-review-senses-v1",
+  "license": "CC BY-SA 4.0",
+  "attribution": "OpenJLPT contributors, Jonathan Waller and EDRDG JMdict; Chinese sense alignments authored for this project. No saved material bodies included.",
+  "evidence_manifest_version": "openjlpt-jmdict-sense-v1",
+  "alignments": [
+    {"source_surface":"会う","sense":1,"meaning_zh":"見面","accepted_zh":["見面","遇見","會面","會見"]},
+    {"source_surface":"飲む","sense":1,"meaning_zh":"喝","accepted_zh":["喝","飲用","飲"]},
+    {"source_surface":"泳ぐ","sense":1,"meaning_zh":"游泳","accepted_zh":["游泳"]},
+    {"source_surface":"帰る","sense":1,"meaning_zh":"回家、回去","accepted_zh":["回家","回去","返回"]},
+    {"source_surface":"行く","sense":1,"meaning_zh":"去","accepted_zh":["去","前往"]},
+    {"source_surface":"書く","sense":1,"meaning_zh":"寫","accepted_zh":["寫","書寫"]},
+    {"source_surface":"食べる","sense":1,"meaning_zh":"吃","accepted_zh":["吃","吃飯","食用"]},
+    {"source_surface":"寝る","sense":1,"meaning_zh":"睡覺","accepted_zh":["睡覺","睡眠","睡"]},
+    {"source_surface":"走る","sense":1,"meaning_zh":"跑","accepted_zh":["跑","跑步","奔跑"]},
+    {"source_surface":"待つ","sense":1,"meaning_zh":"等待","accepted_zh":["等待","等"]},
+    {"source_surface":"読む","sense":1,"meaning_zh":"閱讀","accepted_zh":["讀","閱讀"]},
+    {"source_surface":"買う","sense":1,"meaning_zh":"購買","accepted_zh":["買","購買"]},
+    {"source_surface":"売る","sense":1,"meaning_zh":"賣","accepted_zh":["賣","出售"]},
+    {"source_surface":"来る","sense":1,"meaning_zh":"來","accepted_zh":["來","來到"]},
+    {"source_surface":"入る","sense":1,"meaning_zh":"進入","accepted_zh":["進入","進來"]},
+    {"source_surface":"開ける","sense":1,"meaning_zh":"打開","accepted_zh":["打開","開啟"]},
+    {"source_surface":"話す","sense":1,"meaning_zh":"說話、交談","accepted_zh":["說","說話","交談"]},
+    {"source_surface":"あびる","sense":1,"meaning_zh":"淋浴","accepted_zh":["淋","澆","洗澡","淋浴"]}
+  ]
+}

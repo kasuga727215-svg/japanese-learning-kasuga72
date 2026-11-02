@@ -1,0 +1,42 @@
+{
+  "results": [
+    {
+      "viewport": {
+        "width": 1365,
+        "height": 900
+      },
+      "visible_review_badges": 1,
+      "text_fits": true,
+      "learning_counts": {
+        "cross_level_fallback": 0,
+        "generation_status": "completed",
+        "grammar_total": 5,
+        "verb_fresh": 4,
+        "verb_review": 1,
+        "word_fresh": 8
+      },
+      "history_review_marker": true,
+      "javascript_errors": []
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "visible_review_badges": 1,
+      "text_fits": true,
+      "learning_counts": {
+        "cross_level_fallback": 0,
+        "generation_status": "completed",
+        "grammar_total": 5,
+        "verb_fresh": 4,
+        "verb_review": 1,
+        "word_fresh": 8
+      },
+      "history_review_marker": true,
+      "javascript_errors": []
+    }
+  ],
+  "browser": "Playwright + installed Edge, isolated profile",
+  "production_requests": 0
+}

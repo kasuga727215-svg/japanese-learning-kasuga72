@@ -1552,6 +1552,10 @@
       msg.innerText = matched
         ? `今日教材已生成。單字 ${actualWords} / ${requestedWords}，動詞 ${actualVerbs} / ${requestedVerbs}。${fallbackTotal ? "部分項目使用既有題庫補足。" : ""}`
         : `今日教材已建立，但內容未補滿：單字 ${actualWords} / ${requestedWords}，動詞 ${actualVerbs} / ${requestedVerbs}。請查看 Render Logs。`;
+      if (matched && result.learning_counts) {
+        const counts = result.learning_counts;
+        msg.innerText += ` 新鮮單字 ${counts.word_fresh}，新學動詞 ${counts.verb_fresh}，複習動詞 ${counts.verb_review}，文法 ${counts.grammar_total}。`;
+      }
       currentMaterialData = null;
       await loadMaterialByDate(result.material_key || result.date || result.material_date, true, { viewMode: "today" });
       invalidateArchiveDatesCache();
@@ -1796,6 +1800,7 @@
     if (item.category) badges.push(item.category);
     if (item.part_of_speech) badges.push(item.part_of_speech);
     badges.push(`出現 ${item.seen_count || 0} 次`);
+    if (item.review_seen_count) badges.push(`複習 ${item.review_seen_count} 次`);
     return `<div class="history-meta">${badges.map(text => `<span class="history-badge">${escapeHtml(text)}</span>`).join("")}</div>`;
   }
 
@@ -1806,7 +1811,7 @@
       <div class="history-dates">
         ${items.map(record => {
           const key = encodeURIComponent(record.material_key || "");
-          const label = record.display_date || record.material_date || "";
+          const label = (record.display_date || record.material_date || "") + (record.learning_mode === "review" ? " 複習" : "");
           return `<button class="history-date-chip" onclick="openHistoryMaterial('${key}')">${escapeHtml(label)}</button>`;
         }).join("")}
       </div>
@@ -1961,6 +1966,7 @@
           <span class="verb-meta-tag">${escapeHtml(verbType)}</span>
           <span class="verb-meta-tag">${escapeHtml(jlpt)}</span>
           <span class="verb-meta-tag">動詞</span>
+          ${verb.learning_mode ? `<span class="verb-meta-tag" data-learning-mode="${verb.learning_mode === "review" ? "review" : "fresh"}">${verb.learning_mode === "review" ? "複習動詞" : "新學動詞"}</span>` : ""}
         </div>
       </div>
     `;

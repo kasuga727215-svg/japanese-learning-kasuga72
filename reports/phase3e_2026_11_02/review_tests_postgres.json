@@ -1,0 +1,99 @@
+{
+  "tests_run": 31,
+  "failures": 0,
+  "errors": 0,
+  "skips": 0,
+  "evidence": {
+    "PostgreSQL17-isolated.test_01_fresh_primary_precedes_review": [
+      "[gemini-finalize] learning_counts={'word_fresh': 8, 'verb_fresh': 5, 'verb_review': 0, 'grammar_total': 5, 'cross_level_fallback': 0, 'generation_status': 'completed'} review_is_fallback=false"
+    ],
+    "PostgreSQL17-isolated.test_02_complete_scan_uses_real_saved_review": [
+      "[n5-review] activated fresh_available=0 review_primary=1 eligible=18 unknown=18 interval_relaxed=0 reason=verified_fresh_supply_insufficient",
+      "[n5-review] enriched job_id=9d21993f983a4e71b906e132027b9fcb count=1 bank_retagged=false",
+      "[gemini-finalize] learning_counts={'word_fresh': 8, 'verb_fresh': 4, 'verb_review': 1, 'grammar_total': 5, 'cross_level_fallback': 0, 'generation_status': 'completed'} review_is_fallback=false"
+    ],
+    "PostgreSQL17-isolated.test_03_rejected_fresh_replacements_remain_same_level": [
+      "[gemini-finalize] learning_counts={'word_fresh': 8, 'verb_fresh': 5, 'verb_review': 0, 'grammar_total': 5, 'cross_level_fallback': 0, 'generation_status': 'completed'} review_is_fallback=false"
+    ],
+    "PostgreSQL17-isolated.test_04_other_levels_cannot_review": [],
+    "PostgreSQL17-isolated.test_05_word_history_stays_strict": [],
+    "PostgreSQL17-isolated.test_06_bank_and_failed_jobs_are_not_learned": [],
+    "PostgreSQL17-isolated.test_07_unknown_saved_verb_is_not_admitted": [],
+    "PostgreSQL17-isolated.test_08_bathing_alias_is_one_sense_not_fresh": [],
+    "PostgreSQL17-isolated.test_09_hanging_phone_not_guessed_or_merged": [],
+    "PostgreSQL17-isolated.test_10_same_day_and_current_batch_identity_excluded": [],
+    "PostgreSQL17-isolated.test_11_rotation_state_persists": [
+      "[n5-review] activated fresh_available=0 review_primary=1 eligible=18 unknown=18 interval_relaxed=0 reason=verified_fresh_supply_insufficient",
+      "[n5-review] enriched job_id=b37108023265429a855c4eab5a6fcc66 count=1 bank_retagged=false",
+      "[gemini-finalize] learning_counts={'word_fresh': 8, 'verb_fresh': 4, 'verb_review': 1, 'grammar_total': 5, 'cross_level_fallback': 0, 'generation_status': 'completed'} review_is_fallback=false",
+      "[n5-review] activated fresh_available=0 review_primary=1 eligible=18 unknown=18 interval_relaxed=0 reason=verified_fresh_supply_insufficient",
+      "[n5-review] enriched job_id=218b770aa49644cd873efc42c58198ed count=1 bank_retagged=false",
+      "[gemini-finalize] learning_counts={'word_fresh': 8, 'verb_fresh': 4, 'verb_review': 1, 'grammar_total': 5, 'cross_level_fallback': 0, 'generation_status': 'completed'} review_is_fallback=false",
+      "[n5-review] activated fresh_available=0 review_primary=1 eligible=18 unknown=18 interval_relaxed=0 reason=verified_fresh_supply_insufficient",
+      "[n5-review] enriched job_id=6686d362057e486c812f3d322bfea3ff count=1 bank_retagged=false",
+      "[gemini-finalize] learning_counts={'word_fresh': 8, 'verb_fresh': 4, 'verb_review': 1, 'grammar_total': 5, 'cross_level_fallback': 0, 'generation_status': 'completed'} review_is_fallback=false"
+    ],
+    "PostgreSQL17-isolated.test_12_review_rejection_uses_bounded_same_level_reserve": [
+      "[n5-review] activated fresh_available=0 review_primary=1 eligible=18 unknown=18 interval_relaxed=0 reason=verified_fresh_supply_insufficient",
+      "[n5-review] enriched job_id=e0c6828a89214aef8bfeb4cd9c349f20 count=1 bank_retagged=false",
+      "[gemini-finalize] learning_counts={'word_fresh': 8, 'verb_fresh': 4, 'verb_review': 1, 'grammar_total': 5, 'cross_level_fallback': 0, 'generation_status': 'completed'} review_is_fallback=false"
+    ],
+    "PostgreSQL17-isolated.test_13_history_not_overwritten": [
+      "[n5-review] activated fresh_available=0 review_primary=1 eligible=18 unknown=18 interval_relaxed=0 reason=verified_fresh_supply_insufficient",
+      "[n5-review] enriched job_id=2f2a4b2778af453080ec5ae9d315a06a count=1 bank_retagged=false",
+      "[gemini-finalize] learning_counts={'word_fresh': 8, 'verb_fresh': 4, 'verb_review': 1, 'grammar_total': 5, 'cross_level_fallback': 0, 'generation_status': 'completed'} review_is_fallback=false"
+    ],
+    "PostgreSQL17-isolated.test_14_job_retry_saves_once": [
+      "[n5-review] activated fresh_available=0 review_primary=1 eligible=18 unknown=18 interval_relaxed=0 reason=verified_fresh_supply_insufficient",
+      "[n5-review] enriched job_id=35a77f142145480b87056ac8d00989f7 count=1 bank_retagged=false",
+      "[gemini-finalize] learning_counts={'word_fresh': 8, 'verb_fresh': 4, 'verb_review': 1, 'grammar_total': 5, 'cross_level_fallback': 0, 'generation_status': 'completed'} review_is_fallback=false"
+    ],
+    "PostgreSQL17-isolated.test_15_microstep_cache_keeps_mode_and_identity": [
+      "[n5-review] activated fresh_available=0 review_primary=1 eligible=18 unknown=18 interval_relaxed=0 reason=verified_fresh_supply_insufficient"
+    ],
+    "PostgreSQL17-isolated.test_16_material_api_and_legacy_shapes": [
+      "[n5-review] activated fresh_available=0 review_primary=1 eligible=1 unknown=18 interval_relaxed=0 reason=verified_fresh_supply_insufficient",
+      "[n5-review] enriched job_id=9e4f8630ca2347b484ec431b5faa8b35 count=1 bank_retagged=false",
+      "[gemini-finalize] learning_counts={'word_fresh': 8, 'verb_fresh': 4, 'verb_review': 1, 'grammar_total': 5, 'cross_level_fallback': 0, 'generation_status': 'completed'} review_is_fallback=false"
+    ],
+    "PostgreSQL17-isolated.test_17_display_hooks_and_history_badges": [
+      "[n5-review] activated fresh_available=0 review_primary=1 eligible=18 unknown=18 interval_relaxed=0 reason=verified_fresh_supply_insufficient",
+      "[n5-review] enriched job_id=0f8d21e472fc45cc86b9f1bed043ba47 count=1 bank_retagged=false",
+      "[gemini-finalize] learning_counts={'word_fresh': 8, 'verb_fresh': 4, 'verb_review': 1, 'grammar_total': 5, 'cross_level_fallback': 0, 'generation_status': 'completed'} review_is_fallback=false"
+    ],
+    "PostgreSQL17-isolated.test_18_statistics_and_telegram_identify_review": [
+      "[n5-review] activated fresh_available=0 review_primary=1 eligible=18 unknown=18 interval_relaxed=0 reason=verified_fresh_supply_insufficient",
+      "[n5-review] enriched job_id=414c4744f84e4c6eab669e3d2d36dffd count=1 bank_retagged=false",
+      "[gemini-finalize] learning_counts={'word_fresh': 8, 'verb_fresh': 4, 'verb_review': 1, 'grammar_total': 5, 'cross_level_fallback': 0, 'generation_status': 'completed'} review_is_fallback=false"
+    ],
+    "PostgreSQL17-isolated.test_19_errors_never_authorize_review": [],
+    "PostgreSQL17-isolated.test_20_no_review_pool_stops_phase_a_without_api": [],
+    "PostgreSQL17-isolated.test_21_same_job_creation_is_resumed_and_other_date_blocked": [
+      "[generation-guard] resume job_id=5022773fb68f4db68af2138bc72eb9e2 new_job=false"
+    ],
+    "PostgreSQL17-isolated.test_22_nonblocking_cross_worker_guard": [],
+    "PostgreSQL17-isolated.test_23_interval_conflict_is_explicit_not_infinite": [],
+    "PostgreSQL17-isolated.test_24_sole_verified_fresh_rejected_then_completed_scan_review": [
+      "[n5-review] replacement review_attempt=1 max_review_attempts=3 reason=verified_fresh_supply_insufficient",
+      "[n5-review] enriched job_id=47ac0dd975aa4b73be75b3d23b334f37 count=1 bank_retagged=false",
+      "[gemini-finalize] learning_counts={'word_fresh': 8, 'verb_fresh': 4, 'verb_review': 1, 'grammar_total': 5, 'cross_level_fallback': 0, 'generation_status': 'completed'} review_is_fallback=false"
+    ],
+    "PostgreSQL17-isolated.test_25_fresh_json_failure_never_switches_to_review": [],
+    "PostgreSQL17-isolated.test_26_all_review_rejected_is_bounded_and_not_saved": [
+      "[n5-review] activated fresh_available=0 review_primary=1 eligible=18 unknown=18 interval_relaxed=0 reason=verified_fresh_supply_insufficient"
+    ],
+    "PostgreSQL17-isolated.test_27_wrong_review_forms_are_rejected": [],
+    "PostgreSQL17-isolated.test_28_empty_fresh_response_is_not_proof_of_supply_exhaustion": [],
+    "PostgreSQL17-isolated.test_29_recent_fresh_exposure_obeys_review_interval": [],
+    "PostgreSQL17-isolated.test_30_saved_job_recovers_after_final_status_write_failure": [
+      "[n5-review] activated fresh_available=0 review_primary=1 eligible=18 unknown=18 interval_relaxed=0 reason=verified_fresh_supply_insufficient",
+      "[n5-review] enriched job_id=91c38fd0dffc49818b3b49092edbe9aa count=1 bank_retagged=false",
+      "[gemini-finalize] learning_counts={'word_fresh': 8, 'verb_fresh': 4, 'verb_review': 1, 'grammar_total': 5, 'cross_level_fallback': 0, 'generation_status': 'completed'} review_is_fallback=false"
+    ],
+    "PostgreSQL17-isolated.test_31_same_day_other_material_blocks_cached_review": [
+      "[n5-review] activated fresh_available=0 review_primary=1 eligible=18 unknown=18 interval_relaxed=0 reason=verified_fresh_supply_insufficient",
+      "[n5-review] enriched job_id=dce77c84c6574bee96ac1495c5df5bc7 count=1 bank_retagged=false"
+    ]
+  },
+  "real_gemini_calls": 0
+}

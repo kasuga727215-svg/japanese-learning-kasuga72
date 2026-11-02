@@ -1,0 +1,20 @@
+{
+  "base_commit": "71fb3be1f36d030bff13f9400806ca70f6121311",
+  "branch": "codex/phase3e-n5-fresh-review-20261102",
+  "phase3d_preserved_script_hashes_equal": 6,
+  "git_diff_check": "PASS",
+  "secret_and_private_report_body_scan": "PASS across 49 candidate files before this receipt was added",
+  "scan_scope": "Tracked added lines and all untracked candidate files; API/GitHub/Telegram token patterns, credential-bearing URLs, and raw saved-material projection bodies in reports",
+  "manual_false_positive_review": "Two dummy-only test fixtures in test_phase3d_recovery.py, not formal history",
+  "private_history_and_ui_files_gitignored": true,
+  "formal_pool_snapshot_committed": false,
+  "formal_history_snapshot_committed": false,
+  "formal_schema_changes": 0,
+  "formal_database_writes": 0,
+  "formal_gemini_calls": 0,
+  "isolated_postgresql_server_stopped_after_tests": true,
+  "local_ui_server_stopped_after_tests": true,
+  "render_deployed": false,
+  "formal_backfill_executed": false,
+  "readiness": "CONDITIONAL"
+}

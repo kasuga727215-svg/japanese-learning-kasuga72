@@ -1,0 +1,339 @@
+{
+  "basis_commit": "71fb3be1f36d030bff13f9400806ca70f6121311",
+  "formal_pool_export_date": "2026-11-01",
+  "history_capture": "2026-11-02 GET-only, not a single PostgreSQL transaction snapshot",
+  "runtime_safe_unused_N5_verbs": [
+    "はく"
+  ],
+  "runtime_safe_unused_count": 1,
+  "unknown_after_history": [
+    {
+      "surface": "それから",
+      "runtime_reason": "classifier_unknown:pos_or_segmentation_unresolved",
+      "upstream_pos": [
+        "exp"
+      ],
+      "upstream_reading": "それから",
+      "dictionary_entry": 1006980,
+      "source_meanings": [
+        "after that"
+      ],
+      "dictionary_evidence": [
+        {
+          "entry_id": "1006980",
+          "sense": 1,
+          "pos": [
+            "exp"
+          ],
+          "glosses": [
+            "and then",
+            "after that"
+          ]
+        }
+      ],
+      "dictionary_surface_match": true,
+      "dictionary_headwords": [
+        "それから",
+        "其れから"
+      ],
+      "verb_admission": false,
+      "review": "not_dictionary_form_verb"
+    },
+    {
+      "surface": "それでは",
+      "runtime_reason": "classifier_unknown:pos_or_segmentation_unresolved",
+      "upstream_pos": [
+        "exp"
+      ],
+      "upstream_reading": "それでは",
+      "dictionary_entry": 1406050,
+      "source_meanings": [
+        "in that situation"
+      ],
+      "dictionary_evidence": [
+        {
+          "entry_id": "1406050",
+          "sense": 1,
+          "pos": [
+            "conj"
+          ],
+          "glosses": [
+            "well, ...",
+            "right, ...",
+            "now, ..."
+          ]
+        },
+        {
+          "entry_id": "1406050",
+          "sense": 2,
+          "pos": [
+            "conj"
+          ],
+          "glosses": [
+            "so",
+            "then"
+          ]
+        },
+        {
+          "entry_id": "1406050",
+          "sense": 3,
+          "pos": [
+            "exp"
+          ],
+          "glosses": [
+            "that way (would mean ...)",
+            "if that is the case",
+            "in that case"
+          ]
+        },
+        {
+          "entry_id": "1406050",
+          "sense": 4,
+          "pos": [
+            "int"
+          ],
+          "glosses": [
+            "bye then"
+          ]
+        }
+      ],
+      "dictionary_surface_match": true,
+      "dictionary_headwords": [
+        "それでは",
+        "其れでは"
+      ],
+      "verb_admission": false,
+      "review": "not_dictionary_form_verb"
+    },
+    {
+      "surface": "ゆっくりと",
+      "runtime_reason": "classifier_unknown:pos_or_segmentation_unresolved",
+      "upstream_pos": [
+        "adv",
+        "adv-to",
+        "vs"
+      ],
+      "upstream_reading": "ゆっくりと",
+      "dictionary_entry": 1013050,
+      "source_meanings": [
+        "slowly"
+      ],
+      "dictionary_evidence": [
+        {
+          "entry_id": "1013050",
+          "sense": 1,
+          "pos": [
+            "adv",
+            "adv-to",
+            "vs"
+          ],
+          "glosses": [
+            "slowly",
+            "unhurriedly",
+            "without haste",
+            "leisurely",
+            "at one's leisure"
+          ]
+        },
+        {
+          "entry_id": "1013050",
+          "sense": 2,
+          "pos": [
+            "adv"
+          ],
+          "glosses": [
+            "easily (e.g. in time)",
+            "well",
+            "sufficiently",
+            "amply",
+            "with time to spare"
+          ]
+        },
+        {
+          "entry_id": "1013050",
+          "sense": 3,
+          "pos": [
+            "adv",
+            "vs"
+          ],
+          "glosses": [
+            "well (e.g. sleep)",
+            "comfortably"
+          ]
+        }
+      ],
+      "dictionary_surface_match": false,
+      "dictionary_headwords": [
+        "ゆっくり"
+      ],
+      "verb_admission": false,
+      "review": "source_links_stem_not_exact_form"
+    },
+    {
+      "surface": "より、ほう",
+      "runtime_reason": "classifier_unknown:pos_or_segmentation_unresolved",
+      "upstream_pos": null,
+      "upstream_reading": null,
+      "dictionary_entry": null,
+      "source_meanings": null,
+      "dictionary_evidence": [],
+      "dictionary_surface_match": false,
+      "dictionary_headwords": [],
+      "verb_admission": false,
+      "review": "unresolved_construction_not_a_single_lexeme"
+    },
+    {
+      "surface": "地下鉄",
+      "runtime_reason": "classifier_unknown:reading_or_segmentation_unresolved",
+      "upstream_pos": [
+        "n"
+      ],
+      "upstream_reading": "ちかてつ",
+      "dictionary_entry": 1420900,
+      "source_meanings": [
+        "underground train"
+      ],
+      "dictionary_evidence": [
+        {
+          "entry_id": "1420900",
+          "sense": 1,
+          "pos": [
+            "n"
+          ],
+          "glosses": [
+            "subway",
+            "metro",
+            "underground (railway)"
+          ]
+        }
+      ],
+      "dictionary_surface_match": true,
+      "dictionary_headwords": [
+        "ちかてつ",
+        "地下鉄"
+      ],
+      "verb_admission": false,
+      "review": "not_dictionary_form_verb"
+    },
+    {
+      "surface": "毎月",
+      "runtime_reason": "classifier_unknown:reading_or_segmentation_unresolved",
+      "upstream_pos": [
+        "adv",
+        "n"
+      ],
+      "upstream_reading": "まいげつ",
+      "dictionary_entry": 1584350,
+      "source_meanings": [
+        "every month"
+      ],
+      "dictionary_evidence": [
+        {
+          "entry_id": "1584350",
+          "sense": 1,
+          "pos": [
+            "adv",
+            "n"
+          ],
+          "glosses": [
+            "every month",
+            "each month",
+            "monthly"
+          ]
+        }
+      ],
+      "dictionary_surface_match": true,
+      "dictionary_headwords": [
+        "まいげつ",
+        "まいつき",
+        "毎月"
+      ],
+      "verb_admission": false,
+      "review": "not_dictionary_form_verb"
+    },
+    {
+      "surface": "毎年",
+      "runtime_reason": "classifier_unknown:reading_or_segmentation_unresolved",
+      "upstream_pos": [
+        "adv",
+        "n"
+      ],
+      "upstream_reading": "まいねん",
+      "dictionary_entry": 1584360,
+      "source_meanings": [
+        "every year"
+      ],
+      "dictionary_evidence": [
+        {
+          "entry_id": "1584360",
+          "sense": 1,
+          "pos": [
+            "adv",
+            "n"
+          ],
+          "glosses": [
+            "every year",
+            "yearly",
+            "annually"
+          ]
+        }
+      ],
+      "dictionary_surface_match": true,
+      "dictionary_headwords": [
+        "まいとし",
+        "まいねん",
+        "毎年"
+      ],
+      "verb_admission": false,
+      "review": "not_dictionary_form_verb"
+    }
+  ],
+  "recovered_unknown_verbs_this_phase": 0,
+  "upstream_source": "https://github.com/evanclan/OpenJLPT/blob/bf4e1eecd5d11406aaecdee910464507aef7fcdc/data/json/vocab/n5.json",
+  "upstream_sha256": "cbb221c9a3a92108fcd02fb088d9afacc70bc8c96570d5730425de0a49dad5f3",
+  "attribution": "OpenJLPT contributors + EDRDG JMdict, CC BY-SA 4.0; pinned revisions recorded above and in source qualification",
+  "phone_review": {
+    "candidate": "かける",
+    "reading": "かける",
+    "source_gloss": "to call by phone",
+    "source_identity": [
+      {
+        "dictionary_entry": "1207610",
+        "sense": 4,
+        "reading": "かける",
+        "aliases": [
+          "かける",
+          "懸ける",
+          "掛ける"
+        ]
+      }
+    ],
+    "dictionary_entry": "1207610",
+    "proposed_history_sense": 1,
+    "history_sense_glosses": [
+      "to hang up (e.g. a coat, a picture on the wall)",
+      "to let hang",
+      "to suspend (from)",
+      "to hoist (e.g. sail)",
+      "to raise (e.g. flag)"
+    ],
+    "proposed_candidate_sense": 4,
+    "candidate_sense_glosses": [
+      "to make (a call)"
+    ],
+    "coverage_count": 2,
+    "approval": "PENDING_MANUAL_APPROVAL",
+    "runtime_identity_override": false,
+    "warning": "Different senses do not authorize a global reading-based identity split or release the existing conservative alias guard."
+  },
+  "seven_day_primary_deficit": 6,
+  "thirty_day_primary_deficit": 29,
+  "reserve_shortage_is_not_primary_shortage": true,
+  "production_web_logs": "NOT VERIFIED - user chose source audit without Render login",
+  "formal_pool_changed_since_export": "NOT VERIFIED - no direct PostgreSQL readonly access",
+  "formal_other_level_inventory": "NOT VERIFIED",
+  "production_import_rows": 0,
+  "real_gemini_calls": 0,
+  "deployment": "NOT AUTHORIZED",
+  "release": "NOT READY"
+}

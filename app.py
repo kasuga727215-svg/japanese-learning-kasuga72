@@ -26,6 +26,7 @@ import pandas as pd
 from flask import Flask, has_request_context, jsonify, render_template, request
 from werkzeug.exceptions import HTTPException
 from services.grammar_debugger import debug_grammar
+from services.generation_guard import guarded_step, GenerationBusy
 from services.verb_candidate_audit import CLASSIFIER_VERSION, classify_lexeme, pos_contract, verified_verb_evidence, verified_word_evidence
 
 
@@ -4336,8 +4337,26 @@ def gemini_job_json(value, fallback):
         return fallback
 
 
+@guarded_step
 def create_gemini_generation_job(settings, material_date=None, planned_steps=None):
     ensure_gemini_generation_jobs_store()
+    if N5_REVIEW_POLICY_ENABLED:
+        settings = {**settings, "_daily_learning_policy": "n5-fresh-review-v1"}
+        if DATABASE_URL:
+            with get_db_connection() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(f"SELECT {', '.join(GEMINI_JOB_COLUMNS)} FROM gemini_generation_jobs WHERE status='running' ORDER BY created_at")
+                    active_jobs = [dict(zip(GEMINI_JOB_COLUMNS, row)) for row in cur.fetchall()]
+        else:
+            active_jobs = sqlite_dicts("SELECT * FROM gemini_generation_jobs WHERE status='running' ORDER BY created_at")
+        for active in active_jobs:
+            active_settings = gemini_job_json(active.get("settings_json"), {})
+            if active_settings.get("_daily_learning_policy") != "n5-fresh-review-v1":
+                continue
+            if canonical_material_date(active["material_date"]) == canonical_material_date(material_date or get_today_taipei_date()) and normalize_settings(active_settings) == normalize_settings(settings):
+                print(f"[generation-guard] resume job_id={active['job_id']} new_job=false")
+                return active
+            raise GenerationBusy("generation_busy:resume_or_finish_existing_job")
     job_id = uuid.uuid4().hex
     date_iso = canonical_material_date(material_date or get_today_taipei_date())
     now = utc_now_iso()
@@ -6997,7 +7016,7 @@ def activate_daily_fresh_reserve_candidates(
         for candidate in active_items
         if daily_fresh_candidate_identity(candidate, item_type)
     }
-    summary = gemini_daily_batch_summary(daily_batch_id).get(item_type, {})
+    summary = daily_fresh_selected_counts(item_type, daily_batch_id, candidate_plan)
     prefix = daily_fresh_replacement_prefix(item_type)
     result = last_result if isinstance(last_result, dict) else {}
     failed_by_level = {}
@@ -7054,6 +7073,9 @@ def activate_daily_fresh_reserve_candidates(
                     deadline=selector_deadline,
                 )
                 if not next_candidate:
+                    if item_type == "verb" and level == "N5" and N5_REVIEW_POLICY_ENABLED:
+                        next_candidate = n5_review_replacement(candidate_plan, daily_batch_id, active_items, result)
+                if not next_candidate:
                     if not (candidate_plan.get("replacement_scan_pending") or {}).get(level):
                         exhausted_by_level[level] = True
                     break
@@ -7093,6 +7115,116 @@ def activate_daily_fresh_reserve_candidates(
     if exhausted_by_level:
         candidate_plan["reserve_exhausted_by_level"] = exhausted_by_level
     return added
+
+
+N5_REVIEW_POLICY_ENABLED = True
+
+
+def n5_review_saved_materials():
+    materials = []
+    seen = set()
+    for row in read_database().to_dict("records"):
+        raw = row.get("material_json")
+        if not isinstance(raw, str) or not raw.strip():
+            continue
+        material = json.loads(raw)
+        key = row.get("material_key") or material.get("material_key") or (material.get("metadata") or {}).get("material_key")
+        day = canonical_material_date(row.get("material_date") or material.get("date") or row.get("date"))
+        if not key:
+            key = build_material_key(day, int(row.get("version_no") or material.get("version_no") or 1))
+        if key not in seen:
+            materials.append({**material, "material_key": key, "date": day})
+            seen.add(key)
+    return materials
+
+
+def n5_review_fill_plan(plan, quota, material_date, other_candidates=()):
+    """Only a completed, healthy N5 fresh scan may authorize review."""
+    if not N5_REVIEW_POLICY_ENABLED or not quota.get("N5"):
+        return plan
+    plan["material_date"] = material_date
+    state = (plan.get("source_state_by_level") or {}).get("N5") or {}
+    meta = (plan.get("selector_meta_by_level") or {}).get("N5") or {}
+    if (not plan.get("preparation_complete") or not state.get("source_exhausted")
+            or not meta.get("source_scan_complete") or plan.get("selector_scan_incomplete")
+            or plan.get("selector_failed") or plan.get("selector_error") or plan.get("fetch_errors")
+            or meta.get("selector_timeout_warning") or meta.get("candidate_validation_failed")):
+        return plan
+    required = int(quota["N5"])
+    fresh = [c for c in plan.get("primary_items", []) if c.get("level") == "N5"]
+    missing = max(0, required - len(fresh))
+    if not missing:
+        return plan
+    from services.n5_verb_review import select_review, blocked_identities
+    blocked = blocked_identities([*other_candidates, *(plan.get("items") or [])])
+    pool = select_review(n5_review_saved_materials(), material_date, missing + 2, blocked)
+    candidates = pool["items"]
+    plan["n5_review_selection"] = {**pool, "items": [], "fresh_available": len(fresh),
+                                   "classifier_unknown_count": meta.get("classifier_unknown_count", 0)}
+    plan["material_date"] = material_date
+    if len(candidates) < missing:
+        plan["review_pool_insufficient"] = {"level": "N5", "required": missing, "available": len(candidates)}
+        return plan
+    primary, reserve = candidates[:missing], candidates[missing:]
+    plan.setdefault("primary_candidates_by_level", {}).setdefault("N5", []).extend(primary)
+    plan.setdefault("reserve_candidates_by_level", {}).setdefault("N5", []).extend(reserve)
+    plan.setdefault("all_candidates_by_level", {}).setdefault("N5", []).extend(candidates)
+    plan.setdefault("candidates_by_level", {}).setdefault("N5", []).extend(candidates)
+    plan["items"] = [*(plan.get("items") or []), *primary]
+    plan["primary_items"] = plan["items"]
+    plan["reserve_items"] = [c for rows in plan["reserve_candidates_by_level"].values() for c in rows]
+    plan["missing"] = [row for row in plan.get("missing", []) if row.get("level") != "N5"]
+    print(f"[n5-review] activated fresh_available={len(fresh)} review_primary={len(primary)} "
+          f"eligible={pool['eligible_count']} unknown={meta.get('classifier_unknown_count', 0)} "
+          f"interval_relaxed={pool['interval_relaxed_count']} reason=verified_fresh_supply_insufficient")
+    return plan
+
+
+def n5_review_replacement(plan, job_id, active_items, last_result):
+    from services.n5_verb_review import select_review, blocked_identities
+    state = (plan.get("source_state_by_level") or {}).get("N5") or {}
+    meta = (plan.get("selector_meta_by_level") or {}).get("N5") or {}
+    already_review = bool(plan.get("n5_review_selection"))
+    rejected = last_result.get("rejection_reason") == "rejected_by_gemini" and bool(last_result.get("verified_rejection"))
+    if (not state.get("source_exhausted") or not meta.get("source_scan_complete")
+            or meta.get("selector_error") or meta.get("selector_timeout_warning") or plan.get("fetch_errors")
+            or not (already_review or rejected) or plan.get("replacement_scan_pending")):
+        return None
+    tried = [c for c in active_items if c.get("learning_mode") == "review"]
+    if len(tried) >= 3:
+        return None
+    job = load_gemini_generation_job(job_id)
+    day = (job or {}).get("material_date") or plan.get("material_date")
+    if not day:
+        return None
+    other_items = list(active_items)
+    for step in gemini_daily_fresh_steps(job):
+        _, _, state, _ = gemini_daily_fresh_pack_state(job, step)
+        other_items.extend((state.get("candidate_plan") or {}).get("items") or [])
+    pool = select_review(n5_review_saved_materials(), canonical_material_date(day), 1, blocked_identities(other_items))
+    if not pool["items"]:
+        return None
+    plan["n5_review_selection"] = {**pool, "items": [], "reason": "verified_candidates_rejected_after_complete_fresh_scan"}
+    print(f"[n5-review] replacement review_attempt={len(tried)+1} max_review_attempts=3 reason=verified_fresh_supply_insufficient")
+    return pool["items"][0]
+
+
+def daily_fresh_selected_counts(item_type, daily_batch_id, candidate_plan):
+    summary = dict(gemini_daily_batch_summary(daily_batch_id).get(item_type, {}))
+    if item_type == "verb":
+        summary["N5"] = int(summary.get("N5") or 0) + len(candidate_plan.get("n5_review_results") or {})
+    return summary
+
+
+def n5_review_output_valid(payload, candidate):
+    from services.n5_verb_review import validate_output
+    if not validate_output(payload, candidate):
+        return False
+    group = (candidate.get("review_evidence") or {}).get("verb_group")
+    forms = conjugate_material_verb(candidate["d"], group)
+    expected = {"f_masu": forms.get("masu_stem", "") + "ます", "f_te": forms.get("te_form"),
+                "f_nai": forms.get("nai_form"), "f_ta": forms.get("ta_form")}
+    return all(payload.get(k) == value for k, value in expected.items())
 
 
 def cached_daily_fresh_candidate_plan(pack_state):
@@ -7137,6 +7269,10 @@ def cached_daily_fresh_candidate_plan(pack_state):
         "classifier_unknown_count",
         "preparation_complete",
         "replacement_scan_pending",
+        "n5_review_selection",
+        "n5_review_results",
+        "review_pool_insufficient",
+        "material_date",
     ]:
         if key in plan:
             cached[key] = plan.get(key)
@@ -7202,6 +7338,8 @@ def gemini_daily_fresh_plan_error(candidate_plan, item_type, requested_total, be
         return "candidate_validation_failed"
     if candidate_plan.get("fetch_errors"):
         return "candidate_validation_failed"
+    if candidate_plan.get("review_pool_insufficient"):
+        return "n5_review_pool_insufficient"
     item_count = len(candidate_plan.get("items") or [])
     if item_type in {"word", "verb"} and item_count < int(requested_total or 0):
         if any(row.get("classifier_unknown_count") for row in candidate_plan.get("missing") or []):
@@ -7225,6 +7363,7 @@ def gemini_daily_fresh_prepare_error_payload(job_id, pack_type, item_type, error
         "candidate_pool_exhausted": "指定等級的合格候選已掃描完畢，數量不足，未消耗 Gemini API",
         "candidate_validation_failed": "候選資料驗證失敗，未消耗 Gemini API",
         "classifier_uncertainty": "指定等級尚有詞性未確認候選，不能判定詞源耗盡，未消耗 Gemini API",
+        "n5_review_pool_insufficient": "N5 合格新動詞不足，且可驗證的歷史複習池不足，未消耗 Gemini API",
     }.get(error_code, "候選準備失敗，未消耗 Gemini API")
     if error_code == "fresh_candidate_decode_error":
         reason = "日文候選詞讀取失敗，未消耗 Gemini API"
@@ -7249,6 +7388,8 @@ def gemini_daily_fresh_prepare_error_payload(job_id, pack_type, item_type, error
             payload["fetch_errors"] = candidate_plan.get("fetch_errors") or []
         if candidate_plan.get("selector_meta_by_level"):
             payload["selector_meta_by_level"] = candidate_plan.get("selector_meta_by_level") or {}
+        if candidate_plan.get("review_pool_insufficient"):
+            payload["review_pool_insufficient"] = candidate_plan["review_pool_insufficient"]
     return payload
 
 
@@ -7281,6 +7422,13 @@ def prepare_all_gemini_daily_fresh_candidates(job_id, current_job, settings, mat
         pending = plan.get("preparation_complete") is False and not plan.get("selector_failed") and not plan.get("selector_error")
         if not pending:
             plan = ensure_daily_fresh_candidate_plan_contract(plan, quota, item_type, pack_type)
+            if item_type == "verb":
+                other_candidates = []
+                for other_step in gemini_daily_fresh_steps(job):
+                    _, _, other_state, _ = gemini_daily_fresh_pack_state(job, other_step)
+                    if other_step.get("item_type") != "verb":
+                        other_candidates.extend((other_state.get("candidate_plan") or {}).get("items") or [])
+                plan = n5_review_fill_plan(plan, quota, material_date, other_candidates)
         error = "" if pending else gemini_daily_fresh_plan_error(plan, item_type, sum(quota.values()), bool(step.get("best_effort")))
         chunk_size = daily_fresh_enrich_chunk_size(item_type)
         pack_state = {
@@ -7364,6 +7512,10 @@ def filter_enriched_items_to_candidates(items, item_type, candidates):
             stats["mismatch"] += 1
             continue
         payload = json.loads(item.get("payload_json") or "{}")
+        if candidate.get("learning_mode") == "review":
+            if item_type != "verb" or candidate.get("level") != "N5" or not n5_review_output_valid(payload, candidate):
+                stats["mismatch"] += 1
+                continue
         if item_type in {"word", "verb"}:
             from services.lexical_evidence import enrichment_reading_matches
             if not enrichment_reading_matches(payload, candidate):
@@ -10940,6 +11092,7 @@ def gemini_job_settings(job):
     return normalize_settings(settings if isinstance(settings, dict) else {})
 
 
+@guarded_step
 def run_gemini_daily_fresh_pack(job_id, pack_type):
     job = load_gemini_generation_job(job_id)
     if not job:
@@ -10948,6 +11101,8 @@ def run_gemini_daily_fresh_pack(job_id, pack_type):
         return {"ok": job.get("status") == "completed", "job_id": job_id,
                 "already_done": job.get("status") == "completed", "done": True,
                 "error": job.get("error_message") or "", "continue_same_step": False}, 200
+    if N5_REVIEW_POLICY_ENABLED and gemini_job_json(job.get("settings_json"), {}).get("_daily_learning_policy") != "n5-fresh-review-v1":
+        return {"ok": False, "error": "legacy_job_requires_restart", "job_id": job_id, "continue_same_step": False}, 200
     pack_type = str(pack_type or "").strip().lower()
     steps = gemini_job_json(job.get("planned_steps_json"), [])
     step = next(
@@ -11257,7 +11412,7 @@ def run_gemini_daily_fresh_pack(job_id, pack_type):
                 candidate_plan.get("effective_quota_by_level") or quota_by_level,
                 item_type,
             )
-            summary = gemini_daily_batch_summary(daily_batch_id).get(item_type, {})
+            summary = daily_fresh_selected_counts(item_type, daily_batch_id, candidate_plan)
             return {
                 level: max(0, int(required or 0) - int(summary.get(level) or 0))
                 for level, required in quota.items()
@@ -11393,7 +11548,7 @@ def run_gemini_daily_fresh_pack(job_id, pack_type):
                     same_level_reserve.append(future_candidate)
             required_for_level = int((step.get("quota_by_level") or {}).get(current_level) or 0)
             if int(result.get("inserted") or 0) > 0:
-                summary = gemini_daily_batch_summary(daily_batch_id).get("verb", {})
+                summary = daily_fresh_selected_counts("verb", daily_batch_id, candidate_plan)
                 selected_for_level = int(summary.get(current_level) or 0)
                 print(
                     "[verb-replacement] "
@@ -11476,6 +11631,9 @@ def run_gemini_daily_fresh_pack(job_id, pack_type):
             if item_type in {"word", "verb"} and chunk_candidates:
                 uncached_candidates = []
                 for candidate in chunk_candidates:
+                    if candidate.get("learning_mode") == "review":
+                        uncached_candidates.append(candidate)
+                        continue
                     reuse_result = tag_existing_bank_cache_item_for_daily_batch(
                         item_type,
                         candidate,
@@ -11511,6 +11669,11 @@ def run_gemini_daily_fresh_pack(job_id, pack_type):
             if item_type in {"word", "verb"}:
                 from services.lexical_evidence import append_source_sense_hints
                 prompt = append_source_sense_hints(prompt, chunk_candidates)
+            if item_type == "verb" and any(c.get("learning_mode") == "review" for c in chunk_candidates):
+                hints = [{"surface": c["d"], "source_gloss": c["review_evidence"]["source_sense"],
+                          "readings": [c["reading_hiragana"]], "meaning_zh": c["review_evidence"]["meaning_zh"],
+                          "verb_group": c["verb_group"]} for c in chunk_candidates]
+                prompt += " Review these previously learned senses, not new words. Use the specified Traditional Chinese meaning and a short sense-consistent example. Source sense hints: " + json.dumps(hints, ensure_ascii=False)
             print(
                 f"[gemini-enrich] chunk_start pack={pack_type} item_type={item_type} "
                 f"chunk={chunk_label} size={requested_count}"
@@ -11579,7 +11742,8 @@ def run_gemini_daily_fresh_pack(job_id, pack_type):
                         "[gemini-bank] candidate_rejected_by_gemini "
                         f"item_type=verb candidate={log_safe_text(rejected_candidate)}"
                     )
-                return {"inserted": 0, "skipped": len(chunk_candidates), "duplicate": 0, "candidate_rejected": len(chunk_candidates), "rejection_reason": "rejected_by_gemini"}
+                return {"inserted": 0, "skipped": len(chunk_candidates), "duplicate": 0, "candidate_rejected": len(chunk_candidates),
+                        "rejection_reason": "rejected_by_gemini", "verified_rejection": bool(rejected_items)}
             if not chunk_items and item_type == "verb":
                 rejected_count = len(rejected_items) or int(match_stats.get("invalid_pos") or 0) or len(chunk_candidates)
                 rejection_reason = "rejected_by_gemini" if rejected_items else "candidate_rejected_or_invalid"
@@ -11588,7 +11752,8 @@ def run_gemini_daily_fresh_pack(job_id, pack_type):
                     f"pack={pack_type} chunk={chunk_label} reason=candidate_rejected_or_invalid "
                     f"rejected={rejected_count}"
                 )
-                return {"inserted": 0, "skipped": len(chunk_candidates), "duplicate": 0, "candidate_rejected": rejected_count, "rejection_reason": rejection_reason}
+                return {"inserted": 0, "skipped": len(chunk_candidates), "duplicate": 0, "candidate_rejected": rejected_count,
+                        "rejection_reason": rejection_reason, "verified_rejection": bool(rejected_items)}
             if not chunk_items and item_type == "word":
                 print(
                     "[gemini-bank] word_chunk_skipped "
@@ -11598,6 +11763,15 @@ def run_gemini_daily_fresh_pack(job_id, pack_type):
                 return {"inserted": 0, "skipped": len(chunk_candidates), "duplicate": 0, "candidate_rejected": len(chunk_candidates)}
             if not chunk_items:
                 raise ValueError("daily_fresh_items_invalid:empty_chunk")
+            if item_type == "verb" and all(c.get("learning_mode") == "review" for c in chunk_candidates):
+                from services.n5_verb_review import review_metadata
+                for row, candidate in zip(chunk_items, chunk_candidates):
+                    payload = json.loads(row["payload_json"])
+                    payload.update(review_metadata(candidate, material_date))
+                    row["payload_json"] = json.dumps(payload, ensure_ascii=False)
+                    candidate_plan.setdefault("n5_review_results", {})[candidate["lexical_identity"]] = row
+                print(f"[n5-review] enriched job_id={job_id} count={len(chunk_items)} bank_retagged=false")
+                return {"inserted": len(chunk_items), "skipped": 0, "duplicate": 0, "review": len(chunk_items)}
             result = upsert_gemini_bank_items(
                 chunk_items,
                 daily_batch_id=daily_batch_id,
@@ -12633,6 +12807,62 @@ def run_gemini_generation_stage(job_id, stage, item_type=None, level=None, reque
         }, 200
 
 
+def n5_review_finalize_rows(job, fresh_rows, quota):
+    stage = gemini_job_json(job.get("verbs_json"), {})
+    plan = ((stage.get("daily_fresh") or {}).get("verb") or {}).get("candidate_plan") or {}
+    results = plan.get("n5_review_results") or {}
+    if not results:
+        return []
+    from services.n5_verb_review import identify
+    candidates = {c.get("lexical_identity"): c for c in plan.get("items", []) if c.get("learning_mode") == "review"}
+    history = {m["material_key"]: m for m in n5_review_saved_materials()}
+    rows = []
+    for identity, row in results.items():
+        candidate = candidates.get(identity)
+        payload = json.loads(row.get("payload_json") or "{}")
+        source = history.get(payload.get("source_material_id"))
+        if not candidate or not source or source["date"] > canonical_material_date(job["material_date"]) or not n5_review_output_valid(payload, candidate):
+            raise ValueError("n5_review_evidence_invalid")
+        learned = [v for v in source.get("verbs", []) if (v.get("jlpt_level") or v.get("level")) == "N5"
+                   and v.get("learning_mode", "fresh") != "review" and (identify(v) or {}).get("lexical_identity") == identity]
+        if not learned:
+            raise ValueError("n5_review_saved_source_missing")
+        for material in history.values():
+            if material["date"] != canonical_material_date(job["material_date"]):
+                continue
+            if any((identify(item) or {}).get("lexical_identity") == identity
+                   for item in [*(material.get("verbs") or []), *(material.get("vocab") or material.get("vocabulary") or [])]):
+                raise ValueError("n5_review_duplicate_on_material_date")
+        rows.append({**row, "__n5_review": True})
+    required = int(quota.get("N5") or 0) - sum(r.get("jlpt_level") == "N5" for r in fresh_rows)
+    if len(rows) != max(0, required):
+        raise ValueError("n5_review_quota_mismatch")
+    return rows
+
+
+def apply_daily_learning_metadata(material, selected_verbs):
+    payloads = {normalize_vocab_key(p.get("dictionary_form") or p.get("surface") or p.get("d")): p for p in bank_rows_to_payload(selected_verbs)}
+    reviewed = 0
+    for verb in material.get("verbs") or []:
+        key = normalize_vocab_key(verb.get("dictionary_form") or verb.get("surface"))
+        payload = payloads.get(key) or {}
+        if payload.get("learning_mode") == "review":
+            reviewed += 1
+            verb.update({k: payload[k] for k in ("learning_mode", "review_label", "lexical_identity", "source_material_id",
+                         "source_material_date", "review_reason", "last_reviewed_at", "review_count", "source_sense",
+                         "interval_relaxed", "interval_reason", "last_seen_at", "policy_version", "material_date") if k in payload})
+        else:
+            verb["learning_mode"] = "fresh"
+            verb["review_label"] = "新學動詞"
+    counts = {"word_fresh": len(material.get("vocab") or []), "verb_fresh": len(material.get("verbs") or []) - reviewed,
+              "verb_review": reviewed, "grammar_total": len(material.get("grammar_points") or []),
+              "cross_level_fallback": 0, "generation_status": "completed"}
+    material.setdefault("metadata", {})["learning_counts"] = counts
+    material["metadata"]["learning_policy"] = "n5-fresh-review-v1"
+    return counts
+
+
+@guarded_step
 def finalize_gemini_generation_job(job_id, app_url=None):
     job = load_gemini_generation_job(job_id)
     if not job:
@@ -12647,6 +12877,19 @@ def finalize_gemini_generation_job(job_id, app_url=None):
             "stage": job.get("current_stage") or "finalize",
             "reason": job.get("error_message") or "job already failed",
         }, 200
+    if N5_REVIEW_POLICY_ENABLED:
+        if gemini_job_json(job.get("settings_json"), {}).get("_daily_learning_policy") != "n5-fresh-review-v1":
+            return {"ok": False, "error": "legacy_job_requires_restart", "job_id": job_id}, 200
+        saved = [m for m in n5_review_saved_materials() if (m.get("metadata") or {}).get("gemini_job_id") == job_id]
+        if saved:
+            material = saved[0]
+            recovered = {"material_key": material["material_key"], "material_date": material["date"],
+                         "version_no": (material.get("metadata") or {}).get("version_no", 1),
+                         "learning_counts": (material.get("metadata") or {}).get("learning_counts", {})}
+            cache = gemini_job_json(job.get("vocab_json"), {})
+            cache["finalize_result"] = recovered
+            update_gemini_generation_job(job_id, status="completed", current_stage="finalized", vocab_json=json.dumps(cache, ensure_ascii=False))
+            return {**recovered, "ok": True, "already_done": True, "status": "completed", "job_id": job_id}, 200
     started = time.perf_counter()
     print(f"[gemini-stage] finalize job_id={job_id}")
     reserved = []
@@ -12711,6 +12954,9 @@ def finalize_gemini_generation_job(job_id, app_url=None):
         selected_verbs = select_gemini_bank_items_by_batch("verb", verb_quota, daily_batch_id)
         selected_grammar = select_gemini_bank_items_by_batch("grammar", grammar_quota, daily_batch_id)
         reserved = [*(selected_words or []), *(selected_verbs or []), *(selected_grammar or [])]
+        fresh_verb_count = len(selected_verbs)
+        review_rows = n5_review_finalize_rows(job, selected_verbs, verb_quota) if N5_REVIEW_POLICY_ENABLED else []
+        selected_verbs.extend(review_rows)
         initial_counts = {
             "word": dict(Counter(row.get("jlpt_level", "") for row in selected_words if row.get("jlpt_level"))),
             "verb": dict(Counter(row.get("jlpt_level", "") for row in selected_verbs if row.get("jlpt_level"))),
@@ -12724,7 +12970,7 @@ def finalize_gemini_generation_job(job_id, app_url=None):
         requested_words = int(settings.get("vocab_count") or 0)
         requested_verbs = int(settings.get("verb_count") or 0)
         requested_grammar = int(sum(grammar_quota.values()))
-        daily_fresh_counts = {"word": len(selected_words), "verb": len(selected_verbs), "grammar": len(selected_grammar)}
+        daily_fresh_counts = {"word": len(selected_words), "verb": fresh_verb_count, "grammar": len(selected_grammar)}
         selected_grammar_by_level = Counter(row.get("jlpt_level", "") for row in selected_grammar if row.get("jlpt_level"))
         grammar_level_shortfall = {
             level: max(0, int(required or 0) - int(selected_grammar_by_level.get(level, 0) or 0))
@@ -12829,6 +13075,16 @@ def finalize_gemini_generation_job(job_id, app_url=None):
             "grammar": grammar_quota,
         }
         material = build_gemini_bank_material(settings, selected_words, selected_verbs, selected_grammar, level_quota, bank_refill)
+        learning_counts = apply_daily_learning_metadata(material, selected_verbs) if N5_REVIEW_POLICY_ENABLED else {}
+        if N5_REVIEW_POLICY_ENABLED:
+            for kind, rows, quota in (("word", selected_words, word_quota), ("verb", selected_verbs, verb_quota), ("grammar", selected_grammar, grammar_quota)):
+                valid = len(rows) == sum(quota.values()) if kind == "word" else dict(Counter(r.get("jlpt_level") for r in rows)) == quota
+                if not valid:
+                    raise ValueError(f"generation_contract_incomplete:{kind}")
+            # A concurrent non-Gemini save cannot invalidate strict-fresh silently.
+            history_now = gemini_bank_material_history_keys_for_item_type("verb")
+            if any(r["normalized_key"] in history_now for r in [*selected_words, *selected_verbs] if not r.get("__n5_review")):
+                raise ValueError("fresh_history_changed_before_save")
         actual_words = len(material.get("vocab") or [])
         actual_verbs = len(material.get("verbs") or [])
         count_validation = {
@@ -12898,6 +13154,8 @@ def finalize_gemini_generation_job(job_id, app_url=None):
         print(f"[gemini-finalize] daily_batch_selected word={daily_fresh_counts['word']} verb={daily_fresh_counts['verb']} grammar={daily_fresh_counts['grammar']}")
         print(f"[gemini-finalize] fallback_selected word={top_up['word']['added']} verb={top_up['verb']['added']} grammar={top_up['grammar']['added']}")
         print(f"[gemini-finalize] final selected word={actual_words} verb={actual_verbs} grammar={len(material.get('grammar_points') or [])}")
+        if learning_counts:
+            print(f"[gemini-finalize] learning_counts={learning_counts} review_is_fallback=false")
         save_info = save_material_for_date(
             job.get("material_date") or get_today_taipei_date(),
             material,
@@ -12912,7 +13170,7 @@ def finalize_gemini_generation_job(job_id, app_url=None):
         final_cache = gemini_job_json((load_gemini_generation_job(job_id) or job).get("vocab_json"), {})
         final_cache["finalize_result"] = {"material_key": save_info.get("material_key"),
                                           "material_date": save_info.get("material_date"),
-                                          "version_no": save_info.get("version_no")}
+                                          "version_no": save_info.get("version_no"), "learning_counts": learning_counts}
         update_gemini_generation_job(job_id, status="completed", current_stage="finalized", error_message="",
                                      vocab_json=json.dumps(make_json_safe(final_cache), ensure_ascii=False))
         invalidate_dashboard_cache("gemini staged material generated")
@@ -12930,6 +13188,7 @@ def finalize_gemini_generation_job(job_id, app_url=None):
             "generation_source": "gemini_api",
             "resolved_settings": material["metadata"].get("resolved_settings", {}),
             "count_validation": count_validation,
+            "learning_counts": learning_counts,
             "top_up": top_up,
             "warnings": material["metadata"].get("warnings", []),
             "gemini_bank_warnings": bank_warnings,
@@ -18862,11 +19121,14 @@ def build_telegram_notification(material, date, app_url=None):
     version_no = material.get("version_no")
     source = material.get("generation_source", "")
     date_label = html.escape(f"{date} -- {version_no}" if version_no else str(date))
+    learning_counts = (material.get("metadata") or {}).get("learning_counts") or {}
+    review_line = (f"動詞：新學 {int(learning_counts.get('verb_fresh') or 0)}、複習 {int(learning_counts.get('verb_review') or 0)}\n\n"
+                   if learning_counts else "")
     return (
         f"<b>日語學習自動化系統</b>\n"
         f"日期：{date_label}\n"
         f"來源：{html.escape(source or 'local')}\n\n"
-        f"<b>今日單字：</b>{words or '暫無'}\n"
+        f"{review_line}<b>今日單字：</b>{words or '暫無'}\n"
         f"<b>今日文法：</b>\n{grammar_title}\n\n"
         f'<a href="{link}">點擊開啟學習頁面</a>'
     )
@@ -21207,8 +21469,12 @@ def history_add_item(aggregated, item_type, key, item, material_date, material_k
             "display_date": material_date_display(date_iso),
             "material_key": material_key,
             "version_no": version_no,
+            **({"learning_mode": item.get("learning_mode", "fresh")} if item_type == "verb" else {}),
         }
     )
+    if item_type == "verb":
+        count_key = "review_seen_count" if item.get("learning_mode") == "review" else "fresh_seen_count"
+        target[count_key] = int(target.get(count_key) or 0) + 1
 
 
 def history_word_item(raw):
@@ -21243,6 +21509,7 @@ def history_verb_item(raw):
         "forms": normalized.get("forms") or {},
         "example_sentence": first_text(raw, ["example_sentence", "example_japanese"]),
         "example_translation_zh": first_text(raw, ["example_translation_zh", "example_zh", "example_chinese", "example_translation"]),
+        **({key: raw[key] for key in ("learning_mode", "review_label", "lexical_identity", "source_material_id", "review_count") if key in raw}),
     }
 
 
@@ -21509,6 +21776,9 @@ def api_generate():
                 generation_source="manual_local",
             )
         )
+    except GenerationBusy as e:
+        return jsonify({"ok": False, "error": "generation_busy", "reason": str(e),
+                        "message": "已有教材生成工作進行中，請先完成或續跑該工作。", "retryable": True}), 200
     except ManualGenerateTimeout as e:
         if normalize_generation_mode(mode) == "gemini":
             print(f"[gemini-generate] timeout elapsed_ms={e.elapsed_ms} stage={e.stage}")
