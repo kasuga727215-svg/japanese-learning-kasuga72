@@ -75,6 +75,7 @@ def pos_contract(pos):
     if not text or text in {"general", "unknown", "*", "未確認"}:
         return "unknown"
     parts = [p for p in re.split(r"[・/／,，、;\s]+", text) if p]
+    parts = ["連体詞" if p == "連體詞" else p for p in parts]
     verb = any(re.match(r"^(?:動詞|自動詞|他動詞|五段|一段|サ変(?:動詞|$)|サ行変格|する動詞|ずる動詞|verb|godan|ichidan|suru_verb|kuru_verb|v[1-5]|vs|vz|vk|v$)", p) for p in parts)
     word = any(re.match(r"^(?:名詞|普通名詞|形容詞|[いイなナ]形容詞|形容動詞|形状詞|副詞|接続詞|接續詞|連体詞|感動詞|代名詞|助詞|助数詞|接頭辞|接尾辞|noun|adjective|[ina]+-adjective|adverb|conjunction|interjection|pronoun|adj-|adv$|n$)", p) for p in parts)
     if verb and word:

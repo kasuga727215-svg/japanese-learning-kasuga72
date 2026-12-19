@@ -23,6 +23,12 @@ import app
 LEVELS = ["N5", "N4", "N3", "N2", "N1"]
 SCENARIOS = []
 EVIDENCE = {}
+N5_ATTRIBUTIVE_EXAMPLES = {
+    "その": ("その", "那個", "連体詞", "その本を読みます。", "我讀那本書。"),
+    "どの": ("どの", "哪一個", "連体詞", "どの本が好きですか。", "你喜歡哪本書？"),
+    "小さな": ("ちいさな", "小的", "連体詞", "小さな家です。", "是一間小房子。"),
+    "同じ": ("おなじ", "相同的", "連体詞", "同じ本を買いました。", "買了同一本書。"),
+}
 
 
 class Harness:
@@ -125,7 +131,11 @@ class Harness:
             surface = candidate.get("w") or candidate.get("d")
             reading = (hints.get(surface, {}).get("readings") or ["よみ"])[0]
             if item_type == "word":
-                items.append([candidate["w"], reading, "意思", "動詞" if invalid_pos else "名詞・形容動詞", "短い例です。", "簡短例句。"])
+                fields = N5_ATTRIBUTIVE_EXAMPLES.get(surface) if candidate["level"] == "N5" else None
+                word = [surface, *(fields or (reading, "意思", "名詞・形容動詞", "短い例です。", "簡短例句。"))]
+                if invalid_pos:
+                    word[3] = "動詞"
+                items.append(word)
             elif item_type == "verb":
                 d = candidate["d"]
                 hint = hints.get(d, {})

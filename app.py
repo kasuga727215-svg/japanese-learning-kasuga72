@@ -28,6 +28,7 @@ from werkzeug.exceptions import HTTPException
 from services.grammar_debugger import debug_grammar
 from services.generation_guard import guarded_step, GenerationBusy
 from services.verb_candidate_audit import CLASSIFIER_VERSION, classify_lexeme, pos_contract, verified_verb_evidence, verified_word_evidence
+from services.n5_word_example_guard import is_guarded_n5_word, n5_word_example_hint, n5_word_payload_error
 
 
 app = Flask(__name__, template_folder=".")
@@ -7533,6 +7534,11 @@ def filter_enriched_items_to_candidates(items, item_type, candidates):
             if not word_pos_allows_enriched_item(pos) or classify_daily_fresh_pool_row({**candidate, "surface": surface})["status"] != "verified_word":
                 stats["invalid_pos"] += 1
                 continue
+            reason = n5_word_payload_error(surface, candidate.get("level"), payload)
+            if reason:
+                stats["invalid_word_content"] = stats.get("invalid_word_content", 0) + 1
+                print(f"[gemini-bank] word_content_rejected candidate={log_safe_text(surface)} reason={reason}")
+                continue
         if item_type == "verb":
             audit = audit_verb_candidate(
                 {
@@ -11666,6 +11672,8 @@ def run_gemini_daily_fresh_pack(job_id, pack_type):
             chunk_candidates_by_level = daily_fresh_candidates_by_level(chunk_candidates)
             requested_count = len(chunk_candidates)
             prompt = build_gemini_daily_enrich_prompt(pack_type, item_type, chunk_candidates_by_level)
+            if item_type == "word":
+                prompt += n5_word_example_hint(chunk_candidates)
             if item_type in {"word", "verb"}:
                 from services.lexical_evidence import append_source_sense_hints
                 prompt = append_source_sense_hints(prompt, chunk_candidates)
@@ -13060,6 +13068,13 @@ def finalize_gemini_generation_job(job_id, app_url=None):
             print("[gemini-flow] bank_insufficient_at=finalize")
             print(f"[gemini-flow] reason=verb selected={len(selected_verbs)} requested={requested_verbs}")
             raise ValueError("gemini_bank_insufficient:verb")
+        for row in selected_words:
+            surface, level = row.get("display_text"), row.get("jlpt_level")
+            if not is_guarded_n5_word(surface, level):
+                continue
+            reason = n5_word_payload_error(surface, level, json.loads(row.get("payload_json") or "{}"))
+            if reason:
+                raise ValueError(f"invalid_word_content_before_save:{reason}")
         bank_refill = {
             "word": vocab_stage.get("daily_fresh", {}) if isinstance(vocab_stage, dict) else {},
             "verb": verbs_stage.get("daily_fresh", {}) if isinstance(verbs_stage, dict) else {},

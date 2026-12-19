@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from audit_lexical_contracts import protected_hashes
 from test_daily_fresh_generation import Harness, LEVELS, app
 from test_selector_scan_regression import PostgreSQLRegression
-from services.verb_candidate_audit import CLASSIFIER_VERSION, classify_lexeme, _full_entries, _dictionary_form
+from services.verb_candidate_audit import CLASSIFIER_VERSION, classify_lexeme, pos_contract, _full_entries, _dictionary_form
 
 EVIDENCE = {}
 CAPACITY = []
@@ -84,6 +84,69 @@ class LexicalContracts(unittest.TestCase):
             self.assertFalse(app.word_pos_allows_enriched_item(pos), pos)
         for pos in ("形容動詞", "形容詞", "名詞・形容動詞", "名詞・サ変接続", "副詞", "連体詞", "na-adjective"):
             self.assertTrue(app.word_pos_allows_enriched_item(pos), pos)
+
+    def test_attributive_pos_alias_keeps_dictionary_and_surface_guards(self):
+        samples = (
+            ("その", "その", "那個", "その本を読みます。", "我讀那本書。"),
+            ("どの", "どの", "哪一個", "どの本ですか。", "是哪一本書？"),
+            ("小さな", "ちいさな", "小的", "小さな家です。", "是一間小房子。"),
+            ("同じ", "おなじ", "相同的", "同じ本を買いました。", "買了同一本書。"),
+        )
+        self.assertEqual(pos_contract("連體詞・動詞"), "ambiguous")
+        self.assertEqual(pos_contract("連體詞風"), "unknown")
+        for surface, reading, meaning, example, zh in samples:
+            with self.subTest(surface=surface):
+                row = {"surface": surface, "reading_hiragana": reading, "jlpt_level": "N5"}
+                evidence = classify_lexeme(surface, reading)
+                self.assertEqual(evidence["status"], "verified_word")
+                self.assertIn("連体詞", {e["pos"][0] for e in evidence["evidence"]})
+                self.assertFalse(app.audit_verb_candidate(row, row=row)["accepted"])
+                candidate = app.build_daily_fresh_candidate_payload(row, "word", "N5")
+                for pos, accepted in (("連体詞", True), ("連體詞", True), ("連體詞・動詞", False), ("Unknown", False)):
+                    payload = app.compact_gemini_bank_item_from_array("word", [surface, reading, meaning, pos, example, zh], "N5")
+                    bank = app.gemini_bank_item_from_payload("word", payload, "N5")
+                    _, stats = app.filter_enriched_items_to_candidates([bank], "word", [candidate])
+                    self.assertEqual(stats["matched"], int(accepted), (surface, pos, stats))
+                    self.assertEqual(stats["invalid_pos"], int(not accepted), (surface, pos, stats))
+                substituted = {**bank, "display_text": surface + "X"}
+                _, stats = app.filter_enriched_items_to_candidates([substituted], "word", [candidate])
+                self.assertEqual(stats["mismatch"], 1)
+        for surface in ("食べる", "unattested_lexeme_123"):
+            row = {"surface": surface, "jlpt_level": "N5"}
+            candidate = app.build_daily_fresh_candidate_payload(row, "word", "N5")
+            bank = app.gemini_bank_item_from_payload("word", {"w": surface, "m": "測試", "p": "連體詞"}, "N5")
+            kept, stats = app.filter_enriched_items_to_candidates([bank], "word", [candidate])
+            self.assertEqual(kept, [])
+            self.assertEqual(stats["invalid_pos"], 1)
+
+    def test_attributive_example_rejects_missing_noun_or_wrong_content(self):
+        candidate = app.build_daily_fresh_candidate_payload(
+            {"surface": "どの", "reading_hiragana": "どの", "jlpt_level": "N5"}, "word", "N5"
+        )
+        for reading, pos, example, zh, accepted in (
+            ("どの", "連體詞", "どのが好きですか。", "你喜歡哪一個？", False),
+            ("どの", "連体詞", "どの　が好きですか。", "你喜歡哪一個？", False),
+            ("どの", "連體詞", "どのが好き？どの本？", "你喜歡哪一本？", False),
+            ("どの", "連體詞", "どの、犬ですか。", "是哪隻狗？", False),
+            ("どれ", "連體詞", "どの本ですか。", "是哪本書？", False),
+            ("どの", "名詞", "どの本ですか。", "是哪本書？", False),
+            ("どの", "連體詞", "どの本ですか。", "", False),
+            ("どの", "連體詞", "どの本ですか。", "どの本ですか。", False),
+            ("どの", "連體詞", "どれが好きですか。", "你喜歡哪一個？", False),
+            ("どの", "連體詞", "どの本が好きですか。", "你喜歡哪本書？", True),
+            ("どの", "連体詞", "どのお茶にしますか。", "要選哪一種茶？", True),
+            ("どの", "連体詞", "どの青い本ですか。", "是哪一本藍色的書？", True),
+        ):
+            with self.subTest(reading=reading, pos=pos, example=example, zh=zh):
+                data = {"w": "どの", "r": reading, "m": "哪一個", "p": pos, "ex": example, "ex_zh": zh}
+                bank = app.gemini_bank_item_from_payload("word", data, "N5")
+                _, stats = app.filter_enriched_items_to_candidates([bank], "word", [candidate])
+                self.assertEqual(stats["matched"], int(accepted))
+                self.assertEqual(stats.get("invalid_word_content", 0), int(not accepted))
+        for pos, accepted in (("形状詞", True), ("連體詞", False)):
+            data = {"w": "同じ", "r": "おなじ", "m": "一樣", "p": pos, "ex": "私も同じです。", "ex_zh": "我也一樣。"}
+            self.assertEqual(not app.n5_word_payload_error("同じ", "N5",
+                             json.loads(app.gemini_bank_item_from_payload("word", data, "N5")["payload_json"])), accepted)
 
     def test_unknown_selector_keeps_ids_without_false_exhaustion(self):
         self.h.sql("DELETE FROM vocabulary_pool")
