@@ -6245,7 +6245,10 @@ def fetch_daily_fresh_candidate_rows(item_type, level, limit, excluded_keys, cur
                  "reason": str(exc), "source_state": dict(state)}]
 
 
-def select_daily_fresh_candidates(item_type, requested_by_level, material_history_keys, pack_type="", previous_plan=None, deadline=None):
+def select_daily_fresh_candidates(
+    item_type, requested_by_level, material_history_keys, pack_type="", previous_plan=None, deadline=None,
+    *, current_batch_keys=None,
+):
     if item_type not in {"word", "verb"}:
         return {"candidates_by_level": {}, "items": [], "missing": []}
     requested_by_level = {
@@ -6264,7 +6267,9 @@ def select_daily_fresh_candidates(item_type, requested_by_level, material_histor
     source_state_by_level = copy.deepcopy(previous_plan.get("source_state_by_level") or {})
     skipped_bad_encoding = 0
     verb_audit_rejected = 0
-    seen = {daily_fresh_candidate_identity(candidate, item_type) for candidate in selected_items}
+    seen = set(current_batch_keys or ()) | {
+        daily_fresh_candidate_identity(candidate, item_type) for candidate in selected_items
+    }
 
     def collect_candidates_for_level(level, needed):
         nonlocal skipped_bad_encoding, verb_audit_rejected
@@ -6787,6 +6792,24 @@ def daily_fresh_candidate_identity(candidate, item_type):
     return normalize_vocab_key(surface)
 
 
+def daily_fresh_word_pack_keys(pack_cache, pack_type):
+    plan = (pack_cache.get(pack_type) or {}).get("candidate_plan") or {}
+    # Active items include previously attempted chunks and activated reserves.
+    candidates = list(plan.get("items") or [])
+    for reserve in (plan.get("reserve_candidates_by_level") or {}).values():
+        candidates.extend(reserve)
+    return {
+        key for candidate in candidates
+        if (key := daily_fresh_candidate_identity(candidate, "word"))
+    }
+
+
+def daily_fresh_other_word_pack_keys(pack_cache, pack_type):
+    return daily_fresh_word_pack_keys(
+        pack_cache, "word_advanced" if pack_type == "word_basic" else "word_basic"
+    )
+
+
 def daily_fresh_candidate_display(candidate, item_type):
     candidate = candidate if isinstance(candidate, dict) else {}
     if item_type == "verb":
@@ -6997,6 +7020,8 @@ def activate_daily_fresh_reserve_candidates(
     pack_type="",
     last_result=None,
     last_chunk_candidates=None,
+    *,
+    current_batch_keys=None,
 ):
     if not isinstance(candidate_plan, dict):
         return 0
@@ -7017,6 +7042,7 @@ def activate_daily_fresh_reserve_candidates(
         for candidate in active_items
         if daily_fresh_candidate_identity(candidate, item_type)
     }
+    sibling_keys = set(current_batch_keys or ())
     summary = daily_fresh_selected_counts(item_type, daily_batch_id, candidate_plan)
     prefix = daily_fresh_replacement_prefix(item_type)
     result = last_result if isinstance(last_result, dict) else {}
@@ -7057,7 +7083,7 @@ def activate_daily_fresh_reserve_candidates(
             while reserve_list:
                 candidate = reserve_list.pop(0)
                 key = daily_fresh_candidate_identity(candidate, item_type)
-                if not key or key in active_keys:
+                if not key or key in active_keys or key in sibling_keys:
                     continue
                 next_candidate = candidate
                 active_keys.add(key)
@@ -7069,7 +7095,7 @@ def activate_daily_fresh_reserve_candidates(
                     candidate_plan,
                     item_type,
                     level,
-                    active_keys,
+                    active_keys | sibling_keys,
                     pack_type=pack_type,
                     deadline=selector_deadline,
                 )
@@ -7413,8 +7439,10 @@ def prepare_all_gemini_daily_fresh_candidates(job_id, current_job, settings, mat
         if item_type in {"word", "verb"}:
             # Reuse the cached material identities while this job resumes its keyset.
             history = set(previous["material_history_keys"]) if previous and "material_history_keys" in previous else gemini_bank_material_history_keys_for_item_type(item_type, material_date)
+            sibling_keys = daily_fresh_other_word_pack_keys(pack_cache, pack_type) if item_type == "word" else None
             plan = select_daily_fresh_candidates(
                 item_type, requested, history, pack_type=pack_type, previous_plan=previous, deadline=deadline,
+                current_batch_keys=sibling_keys,
             )
         else:
             recent = get_recent_used_grammar_keys(material_date, days=GEMINI_BANK_RECENT_EXCLUSION_DAYS)
@@ -11140,6 +11168,21 @@ def run_gemini_daily_fresh_pack(job_id, pack_type):
         cache = {}
     pack_cache = cache.get("daily_fresh") if isinstance(cache.get("daily_fresh"), dict) else {}
     started = time.perf_counter()
+    word_cache = pack_cache if item_type == "word" else (
+        gemini_daily_fresh_pack_state(job, {"item_type": "word"})[1]
+    )
+    word_overlap = (
+        daily_fresh_word_pack_keys(word_cache, "word_basic")
+        & daily_fresh_word_pack_keys(word_cache, "word_advanced")
+    )
+    if word_overlap:
+        print(f"[daily-fresh-candidates] cross_pack_word_conflict job_id={job_id} count={len(word_overlap)}")
+        return {
+            "ok": False, "error": "daily_fresh_word_candidate_conflict", "job_id": job_id,
+            "reason": "此任務已快取跨級重複單字，未執行本次補全。請建立新任務。",
+            "retryable": False, "continue_same_step": False,
+        }, 200
+    sibling_word_keys = daily_fresh_other_word_pack_keys(word_cache, pack_type) if item_type == "word" else None
     update_gemini_generation_job(job_id, status="running", current_stage=f"daily_fresh:{pack_type}", error_message="")
     print(
         "[gemini-step] micro_step_start "
@@ -11249,7 +11292,10 @@ def run_gemini_daily_fresh_pack(job_id, pack_type):
                     "elapsed_ms": elapsed_ms,
                 }, 200
             material_history_keys = gemini_bank_material_history_keys_for_item_type(item_type, material_date=material_date)
-            candidate_plan = select_daily_fresh_candidates(item_type, requested_by_level, material_history_keys, pack_type=pack_type)
+            candidate_plan = select_daily_fresh_candidates(
+                item_type, requested_by_level, material_history_keys, pack_type=pack_type,
+                current_batch_keys=sibling_word_keys,
+            )
             candidate_plan = ensure_daily_fresh_candidate_plan_contract(candidate_plan, quota_by_level, item_type, pack_type)
         if candidate_plan.get("fetch_errors"):
             elapsed_ms = round((time.perf_counter() - started) * 1000)
@@ -11448,6 +11494,7 @@ def run_gemini_daily_fresh_pack(job_id, pack_type):
                 candidate_plan, item_type, step.get("quota_by_level") or {}, daily_batch_id,
                 completed_chunks, chunk_size, pack_type=pack_type,
                 last_result={"inserted": 0, "warning": reason}, last_chunk_candidates=chunk_candidates,
+                current_batch_keys=sibling_word_keys,
             )
             persist_replacement_activation("replacement_after_failure")
             has_more = bool(candidate_plan.get("replacement_scan_pending")) or any(index not in completed_chunks for index in range(len(chunks)))
@@ -11829,6 +11876,7 @@ def run_gemini_daily_fresh_pack(job_id, pack_type):
                     pack_type=pack_type,
                     last_result={"inserted": 0, "rejection_reason": "pre_finalize_gate"},
                     last_chunk_candidates=[],
+                    current_batch_keys=sibling_word_keys,
                 )
                 if added or candidate_plan.get("replacement_scan_pending"):
                     persist_replacement_activation("replacement_added")
@@ -11939,6 +11987,7 @@ def run_gemini_daily_fresh_pack(job_id, pack_type):
                         pack_type=pack_type,
                         last_result={"inserted": 0, "rejection_reason": "pre_finalize_gate"},
                         last_chunk_candidates=[],
+                        current_batch_keys=sibling_word_keys,
                     )
                     if added or candidate_plan.get("replacement_scan_pending"):
                         persist_replacement_activation("replacement_added")
@@ -12043,6 +12092,7 @@ def run_gemini_daily_fresh_pack(job_id, pack_type):
                 pack_type=pack_type,
                 last_result=result,
                 last_chunk_candidates=chunk_candidates,
+                current_batch_keys=sibling_word_keys,
             )
             candidate_items = list(candidate_plan.get("items") or [])
             chunks = chunked_list(candidate_items, chunk_size)

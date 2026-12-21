@@ -374,6 +374,70 @@ class DailyFreshRegression(unittest.TestCase):
         cached_payload = app.bank_rows_to_payload([{"jlpt_level": "N1", "payload_json": '{"jlpt_level":"N5","l":"N5"}'}])[0]
         self.assertEqual(cached_payload, {"jlpt_level": "N1", "l": "N1"})
 
+    def test_word_packs_reserve_disjoint_candidates_across_preparation_requests(self):
+        self.h.sql("DELETE FROM vocabulary_pool")
+        for level, words in (("N5", ["その", "どの"]), ("N3", ["その", "どの", "風景", "手順"])):
+            for word in words:
+                self.h.sql(
+                    "INSERT INTO vocabulary_pool(surface,base_form,normalized_key,jlpt_level,category,source) "
+                    "VALUES (?,?,?,?,?,?)",
+                    (word, word, word, level, "general", "openjlpt"),
+                )
+        settings = {"target_levels": ["N5", "N3"], "target_level": "N5", "vocab_count": 2}
+        steps = [
+            {"stage": "daily_fresh", "pack_type": pack, "item_type": "word",
+             "quota_by_level": {level: 1}, "requested_by_level": {level: 2}}
+            for pack, level in (("word_basic", "N5"), ("word_advanced", "N3"))
+        ]
+        job = app.create_gemini_generation_job(settings, "2026-12-21", steps)
+        jid = job["job_id"]
+        first, status = app.run_gemini_daily_fresh_pack(jid, "word_basic")
+        self.assertEqual(status, 200)
+        self.assertFalse(first["candidates_ready"])
+        self.assertTrue(first["continue_same_step"])
+        second, status = app.run_gemini_daily_fresh_pack(jid, "word_basic")
+        self.assertEqual(status, 200)
+        self.assertTrue(second["candidates_ready"], second)
+        self.assertEqual(self.h.calls, [])
+        cache = app.gemini_job_json(app.load_gemini_generation_job(jid)["vocab_json"], {})["daily_fresh"]
+        for pack, level, primary, reserve in (
+            ("word_basic", "N5", "その", "どの"),
+            ("word_advanced", "N3", "風景", "手順"),
+        ):
+            plan = cache[pack]["candidate_plan"]
+            self.assertEqual([c["w"] for c in plan["primary_candidates_by_level"][level]], [primary])
+            self.assertEqual([c["w"] for c in plan["reserve_candidates_by_level"][level]], [reserve])
+
+        # Resuming a saved plan from before the fix must not send a conflicting chunk.
+        cache["word_advanced"]["candidate_plan"]["items"][0].update(w="その", normalized_key="その")
+        app.update_gemini_generation_job(jid, vocab_json=json.dumps({"daily_fresh": cache}))
+        blocked, status = app.run_gemini_daily_fresh_pack(jid, "word_advanced")
+        self.assertEqual(status, 200)
+        self.assertEqual(blocked["error"], "daily_fresh_word_candidate_conflict")
+        self.assertFalse(blocked["continue_same_step"])
+        self.assertEqual(self.h.calls, [])
+
+    def test_word_replacement_skips_sibling_reserves_and_source_collisions(self):
+        self.h.sql("DELETE FROM vocabulary_pool")
+        for word in ("その", "どの", "玄関"):
+            self.h.sql(
+                "INSERT INTO vocabulary_pool(surface,base_form,normalized_key,jlpt_level,category,source) "
+                "VALUES (?,?,?,?,?,?)",
+                (word, word, word, "N5", "general", "openjlpt"),
+            )
+        plan = {
+            "items": [{"w": "時間", "level": "N5"}],
+            "reserve_candidates_by_level": {"N5": [{"w": "その", "level": "N5"}]},
+        }
+        added = app.activate_daily_fresh_reserve_candidates(
+            plan, "word", {"N5": 1}, "test-batch", {0}, 2, pack_type="word_basic",
+            current_batch_keys={"その", "どの"},
+        )
+        self.assertEqual(added, 1)
+        self.assertEqual([(c["w"], c["level"]) for c in plan["items"]], [("時間", "N5"), ("玄関", "N5")])
+        self.assertEqual(plan["reserve_candidates_by_level"]["N5"], [])
+        self.assertEqual(self.h.calls, [])
+
     def test_N_materials_only_all_history_no_recent_blacklist(self):
         self.h.saved = [{"date": "2000-01-01", "vocab": [{"word": "過去語"}], "verbs": []}]
         self.h.saved += [{"date": "2026-10-01", "vocab": [], "verbs": []} for _ in range(601)]
