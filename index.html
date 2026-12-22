@@ -1554,7 +1554,7 @@
         : `今日教材已建立，但內容未補滿：單字 ${actualWords} / ${requestedWords}，動詞 ${actualVerbs} / ${requestedVerbs}。請查看 Render Logs。`;
       if (matched && result.learning_counts) {
         const counts = result.learning_counts;
-        msg.innerText += ` 新鮮單字 ${counts.word_fresh}，新學動詞 ${counts.verb_fresh}，複習動詞 ${counts.verb_review}，文法 ${counts.grammar_total}。`;
+        msg.innerText += ` 新學單字 ${counts.word_fresh}${counts.word_review == null ? "" : `，複習單字 ${counts.word_review}`}，新學動詞 ${counts.verb_fresh}，複習動詞 ${counts.verb_review}，文法 ${counts.grammar_total}。`;
       }
       currentMaterialData = null;
       await loadMaterialByDate(result.material_key || result.date || result.material_date, true, { viewMode: "today" });
@@ -1801,6 +1801,7 @@
     if (item.part_of_speech) badges.push(item.part_of_speech);
     badges.push(`出現 ${item.seen_count || 0} 次`);
     if (item.review_seen_count) badges.push(`複習 ${item.review_seen_count} 次`);
+    if (item.type === "word" && item.fresh_seen_count) badges.push(`新學 ${item.fresh_seen_count} 次`);
     return `<div class="history-meta">${badges.map(text => `<span class="history-badge">${escapeHtml(text)}</span>`).join("")}</div>`;
   }
 
@@ -2019,6 +2020,7 @@
           </div>
           <div class="vocab-meaning mt-2"><span class="vocab-label">意思：</span><span class="vocab-meaning-text">${escapeHtml(v.meaning || "尚未建立中文意思")}</span></div>
           <div class="vocab-meta">
+            ${v.learning_mode === "review" ? '<span class="vocab-tag" data-learning-mode="review">複習單字</span>' : v.learning_mode === "fresh" ? '<span class="vocab-tag" data-learning-mode="fresh">新學單字</span>' : ""}
             ${v.part_of_speech ? `<span class="vocab-tag vocab-pos">${escapeHtml(v.part_of_speech)}</span>` : ""}
             ${v.jlpt_level ? `<span class="vocab-tag vocab-jlpt">${escapeHtml(v.jlpt_level)}</span>` : ""}
             ${v.category ? `<span class="vocab-tag vocab-category">${escapeHtml(v.category)}</span>` : ""}

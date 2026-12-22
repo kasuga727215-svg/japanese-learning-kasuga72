@@ -29,3 +29,8 @@ Reproduce with `scripts/build_lexical_evidence.py --dictionary <pinned-zip>
 --output data/lexical_evidence_n5.json`. No formal PostgreSQL export, material
 history, example sentence corpus, credentials or private logs are included in
 these data files. Historical usage is never baked into the public evidence.
+
+`n5_word_review_senses.txt` adds Traditional Chinese gloss alignments keyed by
+entry and sense in the same pinned dictionary and OpenJLPT evidence. It is
+licensed under CC BY-SA 4.0 and contains no material IDs, dates, examples,
+translations of examples, or records of who studied a word.

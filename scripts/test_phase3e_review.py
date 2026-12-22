@@ -35,6 +35,7 @@ class ReviewPolicy(unittest.TestCase):
         self.request_context()
 
     def request_context(self):
+        self.h.stack.enter_context(patch.object(app, "N5_WORD_REVIEW_POLICY_ENABLED", False))
         app.ensure_gemini_generation_jobs_store()
         context = app.app.test_request_context("/api/generate/gemini-step")
         context.push()

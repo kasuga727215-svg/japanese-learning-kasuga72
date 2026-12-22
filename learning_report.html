@@ -77,7 +77,7 @@ function render(data){
   statusBox.innerText = missing.length ? "目前資料不足，請持續練習以解鎖教練分析。" : "資料來源正常，以下為 UTC+8 台灣時間統計。";
   report.innerHTML = `
     <section class="grid three">
-      <div class="card"><h2>今日</h2><div class="metric">${data.today.has_material ? "已生成" : "尚無教材"}</div><p>完成題數：${data.today.completed_questions}</p><p>答對率：${pct(data.today.accuracy)}</p><p>新增錯題：${data.today.new_mistakes}</p><p>應複習：${data.today.due_reviews}</p></div>
+      <div class="card"><h2>今日</h2><div class="metric">${data.today.has_material ? "已生成" : "尚無教材"}</div>${data.today.word_review == null ? "" : `<p>新學單字：${esc(data.today.word_fresh)}、複習單字：${esc(data.today.word_review)}</p>`}<p>完成題數：${data.today.completed_questions}</p><p>答對率：${pct(data.today.accuracy)}</p><p>新增錯題：${data.today.new_mistakes}</p><p>應複習：${data.today.due_reviews}</p></div>
       <div class="card"><h2>最近 7 天</h2><div class="metric">${data.rolling_7_days.learning_days} 天</div><p>完成題數：${data.rolling_7_days.completed_questions}</p><p>整體答對率：${pct(data.rolling_7_days.accuracy)}</p><p>新增錯題：${data.rolling_7_days.new_mistakes}</p><p>已掌握錯題：${data.rolling_7_days.mastered_mistakes}</p></div>
       <div class="card"><h2>最近 30 天</h2><div class="metric">${data.rolling_30_days.learning_days} 天</div><p>完成題數：${data.rolling_30_days.completed_questions}</p><p>整體答對率：${pct(data.rolling_30_days.accuracy)}</p><p>${esc(data.rolling_30_days.progress_trend_summary)}</p></div>
     </section>
